@@ -1,0 +1,61 @@
+import { useEffect } from 'react';
+import { SITE_URL, STORE_DESCRIPTION, STORE_NAME } from '../config';
+
+function setMeta(attr, key, content) {
+  let el = document.head.querySelector(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content || '');
+}
+
+/** Título, descrição, Open Graph, canonical e JSON-LD por página. */
+export default function Seo({ title, description, image, type = 'website', jsonLd }) {
+  useEffect(() => {
+    const desc = description || STORE_DESCRIPTION;
+    const pageTitle = title ? `${title} | ${STORE_NAME}` : `${STORE_NAME} — vestuário feminino e masculino`;
+    document.title = pageTitle;
+
+    setMeta('name', 'description', desc);
+    setMeta('property', 'og:site_name', STORE_NAME);
+    setMeta('property', 'og:type', type);
+    setMeta('property', 'og:title', title || STORE_NAME);
+    setMeta('property', 'og:description', desc);
+    setMeta('property', 'twitter:card', 'summary_large_image');
+    setMeta('property', 'twitter:title', title || STORE_NAME);
+    setMeta('property', 'twitter:description', desc);
+    if (image) {
+      setMeta('property', 'og:image', SITE_URL ? `${SITE_URL}${image}` : image);
+      setMeta('property', 'twitter:image', SITE_URL ? `${SITE_URL}${image}` : image);
+    }
+    if (SITE_URL) {
+      setMeta('property', 'og:url', SITE_URL);
+      let link = document.head.querySelector('link[rel="canonical"]');
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'canonical';
+        document.head.appendChild(link);
+      }
+      link.href = SITE_URL;
+    }
+
+    const schema = jsonLd || {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: STORE_NAME,
+      description: STORE_DESCRIPTION,
+    };
+    let script = document.getElementById('ld-json');
+    if (!script) {
+      script = document.createElement('script');
+      script.id = 'ld-json';
+      script.type = 'application/ld+json';
+      document.head.appendChild(script);
+    }
+    script.textContent = JSON.stringify(schema);
+  }, [title, description, image, type, jsonLd]);
+
+  return null;
+}

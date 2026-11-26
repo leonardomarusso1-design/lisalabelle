@@ -1,0 +1,889 @@
+[
+  {
+    "sku": "SM01",
+    "nome": "Short Masculino com Bolso",
+    "categoria": "Masculino",
+    "tecido": "Tactel",
+    "preco": 31.9,
+    "cores": [
+      "Azul Bebe",
+      "Azul Marinho",
+      "Azul Royal",
+      "Azul Turquesa",
+      "Branco",
+      "Chumbo",
+      "Laranja",
+      "Preto",
+      "Rosa",
+      "Verde Bandeira",
+      "Verde Florescente"
+    ],
+    "tamanhos": [
+      "P",
+      "M",
+      "G",
+      "GG"
+    ],
+    "fotos": {
+      "Azul Bebe": [
+        "/fotos/SM01/azul-bebe-1.webp",
+        "/fotos/SM01/azul-bebe-1.png"
+      ],
+      "Azul Marinho": [
+        "/fotos/SM01/azul-marinho-1.webp",
+        "/fotos/SM01/azul-marinho-2.webp",
+        "/fotos/SM01/azul-marinho-1.jpg"
+      ],
+      "Azul Royal": [
+        "/fotos/SM01/azul-royal-1.webp",
+        "/fotos/SM01/azul-royal-1.png"
+      ],
+      "Azul Turquesa": [
+        "/fotos/SM01/azul-turquesa-1.webp",
+        "/fotos/SM01/azul-turquesa-1.png"
+      ],
+      "Branco": [
+        "/fotos/SM01/branco-1.jpg"
+      ],
+      "Chumbo": [
+        "/fotos/SM01/chumbo-1.png"
+      ],
+      "Laranja": [
+        "/fotos/SM01/laranja-1.webp",
+        "/fotos/SM01/laranja-2.webp",
+        "/fotos/SM01/laranja-3.webp",
+        "/fotos/SM01/laranja-1.png"
+      ],
+      "Preto": [
+        "/fotos/SM01/preto-1.webp",
+        "/fotos/SM01/preto-2.webp",
+        "/fotos/SM01/preto-3.webp",
+        "/fotos/SM01/preto-1.jpg",
+        "/fotos/SM01/preto-2.avif"
+      ],
+      "Rosa": [
+        "/fotos/SM01/rosa-1.png",
+        "/fotos/SM01/rosa-2.jpg"
+      ],
+      "Verde Florescente": [
+        "/fotos/SM01/verde-florescente-1.png"
+      ],
+      "Verde Bandeira": [
+        "/fotos/SM01/verde-bandeira-1.webp",
+        "/fotos/SM01/verde-bandeira-2.webp",
+        "/fotos/SM01/verde-bandeira-1.png"
+      ]
+    },
+    "estoque": {
+      "Azul Bebe": {
+        "P": 10,
+        "M": 5,
+        "G": 49,
+        "GG": 26
+      },
+      "Azul Marinho": {
+        "P": 21,
+        "M": 14,
+        "G": 168,
+        "GG": 60
+      },
+      "Azul Royal": {
+        "P": 5,
+        "M": 9,
+        "G": 12,
+        "GG": 37
+      },
+      "Azul Turquesa": {
+        "P": 100,
+        "M": 138,
+        "G": 25,
+        "GG": 13
+      },
+      "Branco": {
+        "P": 6,
+        "M": 1,
+        "G": 144,
+        "GG": 88
+      },
+      "Chumbo": {
+        "P": 33,
+        "M": 50,
+        "G": 92,
+        "GG": 95
+      },
+      "Laranja": {
+        "P": 53,
+        "M": 32,
+        "G": 86,
+        "GG": 36
+      },
+      "Preto": {
+        "P": 27,
+        "M": 19,
+        "G": 27,
+        "GG": 152
+      },
+      "Rosa": {
+        "P": 83,
+        "M": 46,
+        "G": 104,
+        "GG": 48
+      },
+      "Verde Bandeira": {
+        "P": 34,
+        "M": 55,
+        "G": 37,
+        "GG": 27
+      },
+      "Verde Florescente": {
+        "P": 28,
+        "M": 46,
+        "G": 33,
+        "GG": 27
+      }
+    },
+    "descricao": "Short masculino com bolso em tactel, leve e de secagem rápida, ideal para treino, lazer e uso diário. O cós com elástico e cordão oferece ajuste prático, enquanto o bolso traz espaço para o essencial. Disponível em 11 cores e nos tamanhos P, M, G e GG.",
+    "beneficios": [
+      "Tactel leve e de secagem rápida",
+      "Bolso funcional",
+      "Cós elástico com cordão de ajuste",
+      "Várias cores e tamanhos P a GG"
+    ],
+    "cuidados": "Lavar à máquina com água fria, não usar alvejante e secar à sombra.",
+    "seo_title": "Short Masculino Tactel com Bolso | Lisa La Belle",
+    "seo_description": "Short masculino com bolso em tactel, leve e secagem rápida. 11 cores, tamanhos P a GG. Compre online na Lisa La Belle."
+  },
+  {
+    "sku": "CM01",
+    "nome": "Camiseta Masculina Manga Curta",
+    "categoria": "Masculino",
+    "tecido": "Helanca",
+    "preco": 39.9,
+    "cores": [
+      "Azul Marinho",
+      "Branca",
+      "Chumbo",
+      "Laranja",
+      "Preto",
+      "Verde Jade"
+    ],
+    "tamanhos": [
+      "P",
+      "M",
+      "G",
+      "GG"
+    ],
+    "estoque": {
+      "Azul Marinho": {
+        "P": 25,
+        "M": 85,
+        "G": 261,
+        "GG": 248
+      },
+      "Branca": {
+        "P": 62,
+        "M": 107,
+        "G": 183,
+        "GG": 115
+      },
+      "Chumbo": {
+        "P": 109,
+        "M": 164,
+        "G": 230,
+        "GG": 141
+      },
+      "Laranja": {
+        "P": 44,
+        "M": 59,
+        "G": 76,
+        "GG": 78
+      },
+      "Preto": {
+        "P": 62,
+        "M": 172,
+        "G": 303,
+        "GG": 222
+      },
+      "Verde Jade": {
+        "P": 14,
+        "M": 130,
+        "G": 147,
+        "GG": 76
+      }
+    },
+    "fotos": {
+      "Branca": [
+        "/fotos/CM01/branca.webp",
+        "/fotos/CM01/branca-2.webp",
+        "/fotos/CM01/branca.jpg"
+      ],
+      "Azul Marinho": [
+        "/fotos/CM01/azul-marinho.webp",
+        "/fotos/CM01/azul-marinho-2.webp",
+        "/fotos/CM01/azul-marinho.jpg"
+      ],
+      "Preto": [
+        "/fotos/CM01/preto.webp",
+        "/fotos/CM01/preto-2.webp"
+      ],
+      "Verde Jade": [
+        "/fotos/CM01/verde-jade.webp"
+      ],
+      "Chumbo": [
+        "/fotos/CM01/preto.webp"
+      ],
+      "Laranja": [
+        "/fotos/CM01/branca.webp"
+      ]
+    },
+    "descricao": "Camiseta masculina de manga curta em helanca, um básico confortável e versátil para o dia a dia. O caimento regular combina com shorts, calças e bermudas, e a malha macia acompanha o movimento sem apertar.",
+    "beneficios": [
+      "Helanca macia e confortável",
+      "Manga curta clássica",
+      "Fácil de combinar",
+      "Tamanhos P a GG"
+    ],
+    "cuidados": "Lavar à máquina com água fria, não usar alvejante e secar à sombra.",
+    "seo_title": "Camiseta Masculina Básica Helanca | Lisa La Belle",
+    "seo_description": "Camiseta masculina de manga curta em helanca, confortável e versátil. Várias cores e tamanhos P a GG na Lisa La Belle."
+  },
+  {
+    "sku": "VE01",
+    "nome": "Vestido Longo Casual com Fendas Laterais",
+    "categoria": "Feminino",
+    "tecido": "Ribana",
+    "preco": 84.9,
+    "cores": [
+      "Azul Marinho",
+      "Branco",
+      "Marrom",
+      "Nude",
+      "Preto"
+    ],
+    "tamanhos": [
+      "P",
+      "M",
+      "G",
+      "GG"
+    ],
+    "estoque": {
+      "Azul Marinho": {
+        "P": 4,
+        "M": 3,
+        "G": 6,
+        "GG": 2
+      },
+      "Branco": {
+        "P": 6,
+        "M": 4,
+        "G": 5,
+        "GG": 6
+      },
+      "Marrom": {
+        "P": 2,
+        "M": 0,
+        "G": 2,
+        "GG": 3
+      },
+      "Nude": {
+        "P": 3,
+        "M": 5,
+        "G": 5,
+        "GG": 5
+      },
+      "Preto": {
+        "P": 2,
+        "M": 4,
+        "G": 1,
+        "GG": 4
+      }
+    },
+    "fotos": {
+      "Branco": [
+        "/fotos/VE01/nude.webp"
+      ],
+      "Azul Marinho": [
+        "/fotos/VE01/azul-marinho.webp"
+      ],
+      "Marrom": [
+        "/fotos/VE01/marrom.webp"
+      ],
+      "Nude": [
+        "/fotos/VE01/nude.webp"
+      ],
+      "Preto": [
+        "/fotos/VE01/preto.webp"
+      ]
+    },
+    "descricao": "Vestido longo casual em ribana, com fendas laterais que dão mais liberdade ao caminhar e leveza ao look. É uma peça única para compor produções casuais com sandália, tênis ou acessórios.",
+    "beneficios": [
+      "Fendas laterais para mobilidade",
+      "Ribana confortável",
+      "Look completo em uma peça",
+      "Disponível em cinco cores"
+    ],
+    "cuidados": "Lavar à mão ou no ciclo delicado, com água fria, e secar na horizontal.",
+    "seo_title": "Vestido Longo com Fendas Laterais | Lisa La Belle",
+    "seo_description": "Vestido longo casual em ribana com fendas laterais. Conforto e leveza em cinco cores. Compre online na Lisa La Belle."
+  },
+  {
+    "sku": "CJ02",
+    "nome": "Conjunto Cropped com Alça e Saia Longa com Fendas Laterais",
+    "categoria": "Feminino",
+    "tecido": "Ribana",
+    "preco": 111.9,
+    "cores": [
+      "Azul Marinho",
+      "Branco",
+      "Marrom",
+      "Nude",
+      "Preto"
+    ],
+    "tamanhos": [
+      "P",
+      "M",
+      "G",
+      "GG"
+    ],
+    "estoque": {
+      "Azul Marinho": {
+        "P": 2,
+        "M": 2,
+        "G": 3,
+        "GG": 4
+      },
+      "Branco": {
+        "P": 2,
+        "M": 4,
+        "G": 2,
+        "GG": 3
+      },
+      "Marrom": {
+        "P": 18,
+        "M": 13,
+        "G": 13,
+        "GG": 17
+      },
+      "Nude": {
+        "P": 4,
+        "M": 3,
+        "G": 3,
+        "GG": 4
+      },
+      "Preto": {
+        "P": 2,
+        "M": 4,
+        "G": 3,
+        "GG": 2
+      }
+    },
+    "fotos": {
+      "Branco": [
+        "/fotos/CJ02/1.webp"
+      ],
+      "Azul Marinho": [
+        "/fotos/CJ02/azul-marinho.webp",
+        "/fotos/CJ02/1.webp"
+      ],
+      "Marrom": [
+        "/fotos/CJ02/1.webp"
+      ],
+      "Nude": [
+        "/fotos/CJ02/1.webp"
+      ],
+      "Preto": [
+        "/fotos/CJ02/1.webp"
+      ]
+    },
+    "descricao": "Conjunto feminino de cropped com alça e saia longa com fendas laterais, em ribana. As duas peças já saem combinadas e podem ser usadas juntas ou separadas, criando looks diferentes com o mesmo conjunto.",
+    "beneficios": [
+      "Conjunto de duas peças",
+      "Saia longa com fendas",
+      "Ribana confortável",
+      "Possibilidade de combinar as peças à parte"
+    ],
+    "cuidados": "Lavar no ciclo delicado com água fria e secar à sombra.",
+    "seo_title": "Conjunto Cropped e Saia Longa Fendada | Lisa La Belle",
+    "seo_description": "Conjunto feminino cropped com alça e saia longa com fendas laterais em ribana. Compre online na Lisa La Belle."
+  },
+  {
+    "sku": "CJ03",
+    "nome": "Conjunto Top Cropped Tomara que Caia e Calça Cintura Alta Social",
+    "categoria": "Feminino",
+    "tecido": "Linho/Alfaiataria",
+    "preco": 210.9,
+    "cores": [
+      "Cru",
+      "Marrom",
+      "Preto",
+      "Verde Militar"
+    ],
+    "tamanhos": [
+      "P",
+      "M",
+      "G",
+      "GG"
+    ],
+    "estoque": {
+      "Cru": {
+        "P": 0,
+        "M": 1,
+        "G": 0,
+        "GG": 3
+      },
+      "Marrom": {
+        "P": 1,
+        "M": 2,
+        "G": 6,
+        "GG": 2
+      },
+      "Preto": {
+        "P": 0,
+        "M": 0,
+        "G": 1,
+        "GG": 2
+      },
+      "Verde Militar": {
+        "P": 0,
+        "M": 2,
+        "G": 0,
+        "GG": 1
+      }
+    },
+    "fotos": {
+      "Cru": [
+        "/fotos/CJ03/cru.webp"
+      ],
+      "Marrom": [
+        "/fotos/CJ03/marrom.webp"
+      ],
+      "Preto": [
+        "/fotos/CJ03/preto.webp"
+      ],
+      "Verde Militar": [
+        "/fotos/CJ03/verde-militar.webp"
+      ]
+    },
+    "descricao": "Conjunto de top cropped tomara que caia e calça de cintura alta em linho/alfaiataria, com visual social e elegante. O cropped fecha com zíper nas costas e a calça de cintura alta alonga a silhueta. Quatro opções de cor para montar um look completo.",
+    "beneficios": [
+      "Top tomara que caia com zíper nas costas",
+      "Calça social de cintura alta",
+      "Tecido linho/alfaiataria",
+      "Quatro cores disponíveis"
+    ],
+    "cuidados": "Lavar no ciclo delicado com água fria; passar com temperatura baixa.",
+    "seo_title": "Conjunto Social Top Cropped e Calça Cintura Alta",
+    "seo_description": "Conjunto feminino social com top cropped tomara que caia e calça cintura alta em linho/alfaiataria. Veja as cores na Lisa La Belle."
+  },
+  {
+    "sku": "CR04",
+    "nome": "Cropped com Alça de Elástico Roliço sem Bojo",
+    "categoria": "Feminino",
+    "tecido": "Ribana",
+    "preco": 45.9,
+    "cores": [
+      "Azul Marinho",
+      "Branco",
+      "Nude",
+      "Preto"
+    ],
+    "tamanhos": [
+      "P",
+      "M",
+      "G",
+      "GG"
+    ],
+    "estoque": {
+      "Azul Marinho": {
+        "P": 0,
+        "M": 0,
+        "G": 0,
+        "GG": 1
+      },
+      "Branco": {
+        "P": 3,
+        "M": 2,
+        "G": 1,
+        "GG": 2
+      },
+      "Nude": {
+        "P": 2,
+        "M": 2,
+        "G": 0,
+        "GG": 1
+      },
+      "Preto": {
+        "P": 1,
+        "M": 0,
+        "G": 0,
+        "GG": 0
+      }
+    },
+    "fotos": [
+      "/fotos/CR04/1.webp"
+    ],
+    "descricao": "Cropped com alça de elástico roliço, sem bojo, em ribana. Uma peça leve e prática para compor looks casuais, seja com calça cintura alta, short ou saia.",
+    "beneficios": [
+      "Sem bojo",
+      "Alça de elástico roliço",
+      "Ribana confortável",
+      "Fácil de combinar"
+    ],
+    "cuidados": "Lavar à mão com água fria e secar à sombra.",
+    "seo_title": "Cropped Roliço sem Bojo | Lisa La Belle",
+    "seo_description": "Cropped com alça de elástico roliço e sem bojo, em ribana. Conforto e versatilidade na Lisa La Belle."
+  },
+  {
+    "sku": "CJ05",
+    "nome": "Conjunto Meia Estação Blusa Manga Comprida e Calça",
+    "categoria": "Feminino",
+    "tecido": "Viscolycra/Suplex",
+    "preco": 135.9,
+    "cores": [
+      "Azul Marinho",
+      "Marrom",
+      "Nude",
+      "Preto"
+    ],
+    "tamanhos": [
+      "P",
+      "M",
+      "G",
+      "GG"
+    ],
+    "estoque": {
+      "Azul Marinho": {
+        "P": 12,
+        "M": 15,
+        "G": 15,
+        "GG": 12
+      },
+      "Marrom": {
+        "P": 24,
+        "M": 12,
+        "G": 15,
+        "GG": 7
+      },
+      "Nude": {
+        "P": 18,
+        "M": 9,
+        "G": 12,
+        "GG": 19
+      },
+      "Preto": {
+        "P": 14,
+        "M": 5,
+        "G": 13,
+        "GG": 12
+      }
+    },
+    "fotos": {
+      "Marrom": [
+        "/fotos/CJ05/marrom.webp"
+      ],
+      "Preto": [
+        "/fotos/CJ05/preto.webp"
+      ],
+      "Nude": [
+        "/fotos/CJ05/nude.webp"
+      ],
+      "Azul Marinho": [
+        "/fotos/CJ05/azul-marinho.webp"
+      ]
+    },
+    "descricao": "Conjunto meia estação formado por blusa de manga comprida e calça, em viscolycra/suplex. Uma opção confortável para dias mais frescos, com duas peças que também funcionam separadamente.",
+    "beneficios": [
+      "Blusa manga comprida + calça",
+      "Viscolycra/suplex macio",
+      "Pode usar as peças separadas",
+      "Quatro cores"
+    ],
+    "cuidados": "Lavar no ciclo delicado com água fria e secar à sombra.",
+    "seo_title": "Conjunto Meia Estação Blusa e Calça | Lisa La Belle",
+    "seo_description": "Conjunto feminino meia estação em viscolycra/suplex: blusa manga comprida e calça. Compre online na Lisa La Belle."
+  },
+  {
+    "sku": "CF06",
+    "nome": "T-Shirt Feminina Básica",
+    "categoria": "Feminino",
+    "tecido": "Viscolycra/Suplex",
+    "preco": 39.9,
+    "cores": [
+      "Azul Marinho",
+      "Branca",
+      "Marrom",
+      "Nude",
+      "Preto"
+    ],
+    "tamanhos": [
+      "P",
+      "M",
+      "G",
+      "GG"
+    ],
+    "estoque": {
+      "Azul Marinho": {
+        "P": 7,
+        "M": 10,
+        "G": 12,
+        "GG": 9
+      },
+      "Branca": {
+        "P": 22,
+        "M": 16,
+        "G": 22,
+        "GG": 29
+      },
+      "Marrom": {
+        "P": 9,
+        "M": 9,
+        "G": 13,
+        "GG": 8
+      },
+      "Nude": {
+        "P": 9,
+        "M": 7,
+        "G": 8,
+        "GG": 3
+      },
+      "Preto": {
+        "P": 2,
+        "M": 2,
+        "G": 2,
+        "GG": 2
+      }
+    },
+    "fotos": [
+      "/fotos/CF06/1.webp"
+    ],
+    "descricao": "T-shirt feminina básica em viscolycra/suplex, com caimento confortável e toque macio. É uma peça coringa para usar sozinha, sob blazers ou combinada com calças e shorts.",
+    "beneficios": [
+      "Viscolycra/suplex de toque macio",
+      "Manga curta básica",
+      "Fácil de combinar",
+      "Tamanhos P a GG"
+    ],
+    "cuidados": "Lavar à máquina com água fria, não usar alvejante e secar à sombra.",
+    "seo_title": "T-Shirt Feminina Básica | Lisa La Belle",
+    "seo_description": "T-shirt feminina básica em viscolycra/suplex, confortável e versátil. Disponível em várias cores na Lisa La Belle."
+  },
+  {
+    "sku": "CJ07",
+    "nome": "Conjunto Verão Camisa Manga Curta com Botões Frontais e Short sem Bolso",
+    "categoria": "Feminino",
+    "tecido": "Linho/Alfaiataria",
+    "preco": 171.9,
+    "cores": [
+      "Bege",
+      "Marrom",
+      "Preto",
+      "Verde Militar"
+    ],
+    "tamanhos": [
+      "P",
+      "M",
+      "G",
+      "GG"
+    ],
+    "estoque": {
+      "Bege": {
+        "P": 6,
+        "M": 8,
+        "G": 5,
+        "GG": 8
+      },
+      "Marrom": {
+        "P": 5,
+        "M": 4,
+        "G": 7,
+        "GG": 8
+      },
+      "Preto": {
+        "P": 6,
+        "M": 11,
+        "G": 7,
+        "GG": 10
+      },
+      "Verde Militar": {
+        "P": 6,
+        "M": 4,
+        "G": 6,
+        "GG": 5
+      }
+    },
+    "fotos": [
+      "/fotos/CJ07/1.webp"
+    ],
+    "descricao": "Conjunto de verão com camisa de manga curta e botões frontais e short sem bolso, em linho/alfaiataria. Leve e elegante, é uma opção prática para compor um look completo em poucos passos.",
+    "beneficios": [
+      "Camisa com botões frontais",
+      "Short sem bolso",
+      "Linho/alfaiataria",
+      "Look de verão completo"
+    ],
+    "cuidados": "Lavar no ciclo delicado com água fria e secar à sombra.",
+    "seo_title": "Conjunto Verão Camisa e Short | Lisa La Belle",
+    "seo_description": "Conjunto de verão feminino em linho/alfaiataria: camisa com botões e short sem bolso. Veja na Lisa La Belle."
+  },
+  {
+    "sku": "CM08",
+    "nome": "Camiseta Masculina Manga Comprida",
+    "categoria": "Masculino",
+    "tecido": "Viscolycra/Suplex",
+    "preco": 54.9,
+    "cores": [
+      "Azul Marinho",
+      "Branca",
+      "Preta"
+    ],
+    "tamanhos": [
+      "P",
+      "M",
+      "G",
+      "GG"
+    ],
+    "estoque": {
+      "Azul Marinho": {
+        "P": 16,
+        "M": 18,
+        "G": 9,
+        "GG": 11
+      },
+      "Branca": {
+        "P": 17,
+        "M": 13,
+        "G": 12,
+        "GG": 21
+      },
+      "Preta": {
+        "P": 0,
+        "M": 0,
+        "G": 0,
+        "GG": 1
+      }
+    },
+    "fotos": {
+      "Azul Marinho": [
+        "/fotos/CM08/azul-marinho.webp"
+      ],
+      "Branca": [
+        "/fotos/CM08/branca.webp"
+      ],
+      "Preta": [
+        "/fotos/CM08/preta.webp"
+      ]
+    },
+    "descricao": "Camiseta masculina de manga comprida em viscolycra/suplex, básica e versátil. Pode ser usada sozinha ou em camadas, em dias mais frescos ou em ambientes com ar-condicionado.",
+    "beneficios": [
+      "Manga comprida",
+      "Viscolycra/suplex confortável",
+      "Boa para sobrepor",
+      "Tamanhos P a GG"
+    ],
+    "cuidados": "Lavar à máquina com água fria, não usar alvejante e secar à sombra.",
+    "seo_title": "Camiseta Masculina Manga Longa | Lisa La Belle",
+    "seo_description": "Camiseta masculina de manga comprida em viscolycra/suplex, confortável e versátil. Compre online na Lisa La Belle."
+  },
+  {
+    "sku": "CR09",
+    "nome": "Cropped Tomara que Caia",
+    "categoria": "Feminino",
+    "tecido": "Ribana/Suplex",
+    "preco": 39.9,
+    "cores": [
+      "Branco",
+      "Preto"
+    ],
+    "tamanhos": [
+      "P",
+      "M",
+      "G",
+      "GG"
+    ],
+    "estoque": {
+      "Branco": {
+        "P": 3,
+        "M": 4,
+        "G": 7,
+        "GG": 3
+      },
+      "Preto": {
+        "P": 2,
+        "M": 3,
+        "G": 3,
+        "GG": 2
+      }
+    },
+    "fotos": [
+      "/fotos/CR09/1.webp"
+    ],
+    "descricao": "Cropped tomara que caia em ribana/suplex, simples e confortável. Combina com calças de cintura alta, saias e shorts para looks leves e práticos.",
+    "beneficios": [
+      "Tomara que caia",
+      "Ribana/suplex",
+      "Leve e confortável",
+      "Fácil de combinar"
+    ],
+    "cuidados": "Lavar à mão com água fria e secar à sombra.",
+    "seo_title": "Cropped Tomara que Caia | Lisa La Belle",
+    "seo_description": "Cropped tomara que caia em ribana/suplex, confortável e fácil de combinar. Veja na Lisa La Belle."
+  },
+  {
+    "sku": "CR10",
+    "nome": "Cropped Top Com Alça Fina de Elástico Roliço",
+    "categoria": "Feminino",
+    "tecido": "Suplex",
+    "preco": 39.9,
+    "cores": [
+      "Azul Marinho",
+      "Branco",
+      "Marrom",
+      "Preto"
+    ],
+    "tamanhos": [
+      "P",
+      "M",
+      "G",
+      "GG"
+    ],
+    "estoque": {
+      "Azul Marinho": {
+        "P": 7,
+        "M": 12,
+        "G": 0,
+        "GG": 0
+      },
+      "Branco": {
+        "P": 11,
+        "M": 11,
+        "G": 9,
+        "GG": 18
+      },
+      "Marrom": {
+        "P": 30,
+        "M": 0,
+        "G": 0,
+        "GG": 0
+      },
+      "Preto": {
+        "P": 8,
+        "M": 5,
+        "G": 8,
+        "GG": 9
+      }
+    },
+    "fotos": [
+      "/fotos/CR10/1.webp"
+    ],
+    "descricao": "Cropped top com alça fina de elástico roliço em suplex. Modelo leve e ajustável, indicado para compor looks casuais com calça cintura alta ou short.",
+    "beneficios": [
+      "Alça fina de elástico roliço",
+      "Suplex confortável",
+      "Leve e prático",
+      "Combina com cintura alta"
+    ],
+    "cuidados": "Lavar à mão com água fria e secar à sombra.",
+    "seo_title": "Cropped Top Alça Fina Roliço | Lisa La Belle",
+    "seo_description": "Cropped top com alça fina de elástico roliço em suplex. Conforto e praticidade na Lisa La Belle."
+  }
+]

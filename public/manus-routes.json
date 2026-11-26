@@ -1,0 +1,1 @@
+{"routes":[{"path":"/","title":"Lisa La Belle — início"},{"path":"/produtos","title":"Todas as peças — Lisa La Belle"},{"path":"/categoria/:slug","title":"Categoria — Lisa La Belle"},{"path":"/produto/:sku","title":"Produto — Lisa La Belle"},{"path":"/kits","title":"Kits especiais — Lisa La Belle"},{"path":"/kits/montar","title":"Monte seu kit — Lisa La Belle"}]}

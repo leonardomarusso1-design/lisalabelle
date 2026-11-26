@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-cream font-sans text-base text-ink antialiased; }
+  h1, h2, h3 { @apply font-serif font-semibold tracking-tight; }
+  :focus-visible { outline: 2px solid #A85A42; outline-offset: 2px; }
+  img { -webkit-user-drag: none; }
+}
+
+@layer components {
+  .container-x { @apply mx-auto w-full max-w-none px-4 md:px-8 xl:px-12 2xl:px-16; }
+  .grid-12 { @apply grid grid-cols-12 gap-x-4 md:gap-x-6; }
+  .btn-cta {
+    @apply relative inline-flex min-h-[48px] items-center justify-center gap-2 overflow-hidden bg-cta px-8 py-3 font-semibold text-cream
+      transition-all duration-200 hover:-translate-y-0.5 hover:bg-ink hover:shadow-lg active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-cta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .22) 45%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 650ms ease;
+  }
+  .btn-cta:hover::after { transform: translateX(120%); }
+  .btn-ghost {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 border border-ink px-6 py-3 font-semibold
+      transition-all duration-200 hover:-translate-y-0.5 hover:bg-ink hover:text-cream hover:shadow-md;
+  }
+  .skeleton {
+    background: linear-gradient(90deg, #E8E2DC 25%, #FAF8F6 50%, #E8E2DC 75%);
+    background-size: 200% 100%;
+  }
+  .section-title { @apply text-2xl md:text-3xl; }
+  .hover-zoom { @apply transition-transform duration-500 ease-out group-hover:scale-[1.045]; }
+}
+
+/* Entrada ao rolar: roda uma vez por elemento (ver Reveal.jsx) */
+.reveal { opacity: 0; transform: translateY(12px); transition: opacity 280ms ease-out, transform 280ms ease-out; }
+.reveal.in { opacity: 1; transform: none; }
+
+/* Faixa Black Friday: dois grupos idênticos deslizam para a esquerda sem costura */
+.marquee { overflow: hidden; white-space: nowrap; }
+.marquee-track { display: flex; width: max-content; animation: marquee 20s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+.marquee-group { display: flex; flex: 0 0 auto; }
+.marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 0 1.6rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.marquee-star { color: #E8B96A; }
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Detalhes de interação */
+.hero-fade { animation: heroFade 700ms ease-out both; }
+@keyframes heroFade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+details > summary::-webkit-details-marker { display: none; }
+
+/* Movimento reduzido: mantém a faixa andando devagar, mas remove saltos/entradas abruptas.
+   (Antes havia uma regra global que zerava TODAS as animações — por isso a faixa parava.) */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .hero-fade { animation: none; }
+  .marquee-track { animation-duration: 70s; }
+  .btn-cta::after { transition: none; }
+}
