@@ -8,11 +8,12 @@ import Home from './pages/Home';
 import Catalog from './pages/Catalog';
 import Product from './pages/Product';
 import NotFound from './pages/NotFound';
-import Kits from './pages/Kits';
-import KitMontar from './pages/KitMontar';
-import Conta from './pages/Conta';
+import Checkout from './pages/Checkout';
+import Pedido, { PedidoRetorno } from './pages/Pedido';
+import { Contato, Frete, Privacidade, Trocas } from './pages/Institucionais';
 import Suporte from './pages/Suporte';
-import Admin from './pages/Admin';
+import Conta from './pages/Conta';
+import Painel from './pages/Painel';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -21,27 +22,35 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  const { pathname } = useLocation();
+  const painel = pathname.startsWith('/painel');
+
   return (
     <>
       <ScrollToTop />
-      <Header />
+      {!painel && <Header />}
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/produtos" element={<Catalog />} />
           <Route path="/categoria/:slug" element={<Catalog />} />
           <Route path="/produto/:sku" element={<Product />} />
-          <Route path="/kits" element={<Kits />} />
-          <Route path="/kits/montar" element={<KitMontar />} />
-          <Route path="/conta" element={<Conta />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/pedido/retorno" element={<PedidoRetorno />} />
+          <Route path="/pedido/:code" element={<Pedido />} />
+          <Route path="/trocas" element={<Trocas />} />
+          <Route path="/frete" element={<Frete />} />
+          <Route path="/privacidade" element={<Privacidade />} />
+          <Route path="/contato" element={<Contato />} />
           <Route path="/suporte" element={<Suporte />} />
-          <Route path="/admin" element={<Admin />} />
+          <Route path="/conta" element={<Conta />} />
+          <Route path="/painel" element={<Painel />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-      <Footer />
-      <CartDrawer />
-      <WhatsAppButton />
+      {!painel && <Footer />}
+      {!painel && <CartDrawer />}
+      {!painel && <WhatsAppButton />}
     </>
   );
 }

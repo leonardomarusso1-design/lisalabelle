@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { SITE_URL, STORE_DESCRIPTION, STORE_NAME } from '../config';
+import { STORE_DESCRIPTION, STORE_NAME } from '../config';
 
 function setMeta(attr, key, content) {
   let el = document.head.querySelector(`meta[${attr}="${key}"]`);
@@ -15,7 +15,7 @@ function setMeta(attr, key, content) {
 export default function Seo({ title, description, image, type = 'website', jsonLd }) {
   useEffect(() => {
     const desc = description || STORE_DESCRIPTION;
-    const pageTitle = title ? `${title} | ${STORE_NAME}` : `${STORE_NAME} — vestuário feminino e masculino`;
+    const pageTitle = title ? `${title} | ${STORE_NAME}` : `${STORE_NAME} — short tactel masculino`;
     document.title = pageTitle;
 
     setMeta('name', 'description', desc);
@@ -26,20 +26,21 @@ export default function Seo({ title, description, image, type = 'website', jsonL
     setMeta('property', 'twitter:card', 'summary_large_image');
     setMeta('property', 'twitter:title', title || STORE_NAME);
     setMeta('property', 'twitter:description', desc);
+    const origin = window.location.origin;
     if (image) {
-      setMeta('property', 'og:image', SITE_URL ? `${SITE_URL}${image}` : image);
-      setMeta('property', 'twitter:image', SITE_URL ? `${SITE_URL}${image}` : image);
+      const absolute = image.startsWith('http') ? image : `${origin}${image}`;
+      setMeta('property', 'og:image', absolute);
+      setMeta('property', 'twitter:image', absolute);
     }
-    if (SITE_URL) {
-      setMeta('property', 'og:url', SITE_URL);
-      let link = document.head.querySelector('link[rel="canonical"]');
-      if (!link) {
-        link = document.createElement('link');
-        link.rel = 'canonical';
-        document.head.appendChild(link);
-      }
-      link.href = SITE_URL;
+    const canonical = `${origin}${window.location.pathname}`;
+    setMeta('property', 'og:url', canonical);
+    let link = document.head.querySelector('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'canonical';
+      document.head.appendChild(link);
     }
+    link.href = canonical;
 
     const schema = jsonLd || {
       '@context': 'https://schema.org',

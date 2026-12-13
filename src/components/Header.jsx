@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { BagIcon, CloseIcon, SearchIcon, UserIcon } from './Icons';
+import { BagIcon, CloseIcon, SearchIcon } from './Icons';
 import { useCart } from '../context/CartContext';
 import { useProducts } from '../context/ProductsContext';
 import ProductImage from './ProductImage';
-import { money } from '../lib/format';
+import { moneyFromCents } from '../lib/format';
 
 const LINKS = [
-  { to: '/produtos', label: 'Todas as peças', end: true },
-  { to: '/categoria/feminino', label: 'Feminino' },
-  { to: '/categoria/masculino', label: 'Masculino' },
-  { to: '/kits', label: 'Kits' },
-  { to: '/suporte', label: 'Ajuda & Suporte' },
+  { to: '/', label: 'Início', end: true },
+  { to: '/produtos', label: 'Loja' },
+  { to: '/suporte', label: 'Ajuda' },
 ];
 
 const linkCls = ({ isActive }) =>
@@ -34,7 +32,7 @@ function SearchPanel({ onClose }) {
   const results = useMemo(() => {
     const termo = q.trim().toLowerCase();
     if (!termo) return products.slice(0, 5);
-    return products.filter((p) => [p.nome, p.sku, p.categoria, p.tecido, ...p.cores]
+    return products.filter((p) => [p.nome, p.slug, p.categoria, ...(p.cores || [])]
       .join(' ').toLowerCase().includes(termo)).slice(0, 8);
   }, [q, products]);
 
@@ -48,8 +46,8 @@ function SearchPanel({ onClose }) {
             ref={inputRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar por peça, cor ou código (ex.: SM01)"
-            aria-label="Buscar por peça, cor ou código"
+            placeholder="Buscar por nome ou cor"
+            aria-label="Buscar por nome ou cor"
             className="min-h-[48px] flex-1 bg-transparent text-lg outline-none placeholder:text-ink/50"
           />
           <button onClick={onClose} className="flex h-11 w-11 items-center justify-center hover:text-cta" aria-label="Fechar busca">
@@ -57,20 +55,19 @@ function SearchPanel({ onClose }) {
           </button>
         </div>
         <div className="max-h-[60vh] overflow-y-auto p-3">
-          <p className="px-1 pb-2 text-ink/70">{q.trim() ? `${results.length} resultado(s)` : 'Peças em destaque'}</p>
           {results.length === 0 && <p className="p-6 text-center text-ink/70">Nenhuma peça encontrada para “{q}”.</p>}
           <ul className="grid gap-1">
             {results.map((p) => (
-              <li key={p.sku}>
-                <Link to={`/produto/${p.sku}`} onClick={onClose} className="flex items-center gap-3 p-2 transition-colors hover:bg-sand">
+              <li key={p.slug}>
+                <Link to={`/produto/${p.slug}`} onClick={onClose} className="flex items-center gap-3 p-2 hover:bg-sand">
                   <span className="h-16 w-14 shrink-0 overflow-hidden bg-sand">
-                    <ProductImage product={p} color={p.cores[0]} />
+                    <ProductImage product={p} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold leading-snug line-clamp-2">{p.nome}</span>
-                    <span className="block text-ink/70">{p.sku} · {p.categoria}</span>
+                    <span className="block text-ink/70">{p.categoria}</span>
                   </span>
-                  <span className="font-semibold">{money(p.preco_promocional ?? p.preco)}</span>
+                  <span className="font-semibold">{moneyFromCents(p.precoCentavos)}</span>
                 </Link>
               </li>
             ))}
@@ -98,21 +95,9 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-1 md:gap-2">
-          <button
-            onClick={() => setSearch(true)}
-            className="flex h-12 w-12 items-center justify-center transition-colors hover:text-cta"
-            aria-label="Buscar produtos"
-          >
+          <button onClick={() => setSearch(true)} className="flex h-12 w-12 items-center justify-center hover:text-cta" aria-label="Buscar produtos">
             <SearchIcon width={26} height={26} />
           </button>
-          <Link
-            to="/conta"
-            className="hidden h-12 w-12 items-center justify-center transition-colors hover:text-cta sm:flex"
-            aria-label="Minha conta"
-            title="Minha conta"
-          >
-            <UserIcon width={26} height={26} />
-          </Link>
           <button
             onClick={() => setOpen(true)}
             className="relative -mr-2 flex h-12 w-12 items-center justify-center"
@@ -120,7 +105,7 @@ export default function Header() {
           >
             <span key={bump} className={bump ? 'animate-bag' : ''}><BagIcon width={28} height={28} /></span>
             {count > 0 && (
-              <span className="absolute right-0 top-1 flex h-6 min-w-[24px] items-center justify-center overflow-hidden rounded-full bg-cta px-1 text-cream">
+              <span className="absolute right-0 top-1 flex h-6 min-w-[24px] items-center justify-center rounded-full bg-cta px-1 text-cream">
                 <span key={count} className="animate-num leading-none">{count}</span>
               </span>
             )}
@@ -128,17 +113,16 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Mobile: linha própria de pílulas rolável */}
-      <nav className="container-x grid grid-cols-5 gap-1 pb-3 text-xs md:hidden" aria-label="Principal">
+      <nav className="container-x grid grid-cols-3 gap-1 pb-3 text-sm md:hidden" aria-label="Principal">
         {LINKS.map((l) => (
           <NavLink
             key={l.to}
             {...l}
             className={({ isActive }) =>
-              `flex min-h-[40px] items-center justify-center border px-1 text-center font-semibold transition-colors ${isActive ? 'border-ink bg-ink text-cream' : 'border-sand'}`
+              `flex min-h-[40px] items-center justify-center border px-1 text-center font-semibold ${isActive ? 'border-ink bg-ink text-cream' : 'border-sand'}`
             }
           >
-            {l.label === 'Todas as peças' ? 'Todas' : l.label === 'Ajuda & Suporte' ? 'Ajuda' : l.label}
+            {l.label}
           </NavLink>
         ))}
       </nav>

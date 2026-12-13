@@ -7,15 +7,18 @@ import './index.css';
 import App from './App.jsx';
 import { ProductsProvider } from './context/ProductsContext.jsx';
 import { CartProvider } from './context/CartContext.jsx';
+import { StoreProvider } from './context/StoreContext.jsx';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-      <ProductsProvider>
-        <CartProvider>
-          <App />
-        </CartProvider>
-      </ProductsProvider>
+      <StoreProvider>
+        <ProductsProvider>
+          <CartProvider>
+            <App />
+          </CartProvider>
+        </ProductsProvider>
+      </StoreProvider>
     </BrowserRouter>
   </React.StrictMode>,
 );
