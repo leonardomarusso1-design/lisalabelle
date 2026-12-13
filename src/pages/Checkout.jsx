@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
+import { aplicarCep } from '../lib/cep';
 import { moneyFromCents } from '../lib/format';
 
 const UFS = ['AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO'];
@@ -19,6 +20,7 @@ export default function Checkout() {
   });
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const cepPedido = useRef('');
 
   const produtos = items.reduce((sum, item) => sum + item.qty * (item.precoCentavos || Math.round(item.preco * 100)), 0);
   const frete = store.freteCentavos;
@@ -26,23 +28,36 @@ export default function Checkout() {
 
   const set = (key) => (event) => setForm((atual) => ({ ...atual, [key]: event.target.value }));
 
-  const buscarCep = async () => {
-    const cep = form.cep.replace(/\D/g, '');
-    if (cep.length !== 8) return;
+  const buscarCep = async (valor) => {
+    const cep = String(valor || '').replace(/\D/g, '');
+    if (cep.length !== 8 || cepPedido.current === cep) return;
+    cepPedido.current = cep;
     try {
-      const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+        ? AbortSignal.timeout(4000)
+        : undefined;
+      const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`, { signal });
+      if (!res.ok) {
+        if (cepPedido.current === cep) cepPedido.current = '';
+        return;
+      }
       const data = await res.json();
-      if (data.erro) return;
-      setForm((atual) => ({
-        ...atual,
-        street: data.logradouro || atual.street,
-        neighborhood: data.bairro || atual.neighborhood,
-        city: data.localidade || atual.city,
-        state: data.uf || atual.state,
-      }));
+      if (cepPedido.current !== cep) return;
+      setForm((atual) => {
+        if (atual.cep.replace(/\D/g, '') !== cep) return atual;
+        return aplicarCep(atual, data);
+      });
+      if (!data || data.erro) cepPedido.current = '';
     } catch {
+      if (cepPedido.current === cep) cepPedido.current = '';
       /* o cliente completa o endereço na mão */
     }
+  };
+
+  const aoDigitarCep = (event) => {
+    const value = event.target.value;
+    setForm((atual) => ({ ...atual, cep: value }));
+    buscarCep(value);
   };
 
   const pagar = async (event) => {
@@ -110,7 +125,7 @@ export default function Checkout() {
               <input required autoComplete="tel" inputMode="tel" value={form.phone} onChange={set('phone')} className={campo} placeholder="DDD e número" />
             </label>
             <label className="grid gap-1 text-sm font-semibold">CEP
-              <input required inputMode="numeric" autoComplete="postal-code" value={form.cep} onChange={set('cep')} onBlur={buscarCep} className={campo} placeholder="00000-000" />
+              <input required inputMode="numeric" autoComplete="postal-code" value={form.cep} onChange={aoDigitarCep} onBlur={(event) => buscarCep(event.target.value)} className={campo} placeholder="00000-000" />
             </label>
             <label className="grid gap-1 text-sm font-semibold">Rua
               <input required autoComplete="address-line1" value={form.street} onChange={set('street')} className={campo} />

@@ -12,8 +12,12 @@ export function secretsMatch(secret, given, expected) {
   return timingSafeEqual(mac(secret, given ?? ''), mac(secret, expected));
 }
 
+export function adminEnv(name) {
+  return String(process.env[name] ?? '').trim();
+}
+
 export function panelConfigured() {
-  return Boolean(process.env.ADMIN_SESSION_SECRET && process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD);
+  return Boolean(adminEnv('ADMIN_SESSION_SECRET') && adminEnv('ADMIN_EMAIL') && adminEnv('ADMIN_PASSWORD'));
 }
 
 export function signSession(secret, exp = Date.now() + WEEK * 1000) {
