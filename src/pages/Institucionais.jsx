@@ -59,7 +59,7 @@ export function Privacidade() {
     >
       <p>Para entregar o pedido, pedimos nome, e-mail, celular e endereço. Esses dados também são enviados à InfinitePay para preencher o checkout. O pagamento acontece no site da InfinitePay. Esta loja não recebe nem guarda o número do cartão.</p>
       <p>A sacola fica salva neste navegador. O acesso do lojista usa um cookie seguro, que o visitante não recebe.</p>
-      <p>O site é publicado na Vercel e os pedidos ficam no banco Supabase da loja. Não vendemos esses dados.</p>
+      <p>O site é publicado na Vercel. Os dados do pedido ficam armazenados com um provedor de banco de dados seguro. Não vendemos esses dados.</p>
       {store.email
         ? <p>Para pedir uma correção ou a exclusão dos seus dados de pedido, escreva para {store.email}.</p>
         : <p>O e-mail para pedidos sobre os seus dados ainda não foi publicado. Use o contato da loja quando ele estiver disponível.</p>}

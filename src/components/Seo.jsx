@@ -12,7 +12,7 @@ function setMeta(attr, key, content) {
 }
 
 /** Título, descrição, Open Graph, canonical e JSON-LD por página. */
-export default function Seo({ title, description, image, type = 'website', jsonLd }) {
+export default function Seo({ title, description, image, type = 'website', jsonLd, noindex = false }) {
   useEffect(() => {
     const desc = description || STORE_DESCRIPTION;
     const pageTitle = title ? `${title} | ${STORE_NAME}` : `${STORE_NAME} — short tactel masculino`;
@@ -56,7 +56,13 @@ export default function Seo({ title, description, image, type = 'website', jsonL
       document.head.appendChild(script);
     }
     script.textContent = JSON.stringify(schema);
-  }, [title, description, image, type, jsonLd]);
+    if (noindex) setMeta('name', 'robots', 'noindex, nofollow');
+    return () => {
+      if (!noindex) return;
+      const robots = document.head.querySelector('meta[name="robots"]');
+      if (robots?.getAttribute('content') === 'noindex, nofollow') robots.remove();
+    };
+  }, [title, description, image, type, jsonLd, noindex]);
 
   return null;
 }

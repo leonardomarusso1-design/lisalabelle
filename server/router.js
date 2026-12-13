@@ -1,5 +1,5 @@
 import { cookieValue, publicError, readJson, send } from './http.js';
-import { COOKIE, panelConfigured, readSession, secretsMatch, sessionCookie, signSession } from './auth.js';
+import { COOKIE, adminEnv, panelConfigured, readSession, secretsMatch, sessionCookie, signSession } from './auth.js';
 import { isDbConfigured } from './db.js';
 import { getPublicProduct, listPublicProducts } from './catalog.js';
 import { loadSettings, toPublicSettings } from './settings.js';
@@ -23,7 +23,7 @@ function adminOrFail(req, res) {
     return false;
   }
   const token = cookieValue(req.headers.cookie, COOKIE);
-  if (!readSession(process.env.ADMIN_SESSION_SECRET, token)) {
+  if (!readSession(adminEnv('ADMIN_SESSION_SECRET'), token)) {
     send(res, 401, { erro: 'Entre com o e-mail e a senha do painel.' });
     return false;
   }
@@ -118,9 +118,9 @@ export async function handleRequest(req, res) {
         return;
       }
       const body = await readJson(req);
-      const secret = process.env.ADMIN_SESSION_SECRET;
-      const emailOk = secretsMatch(secret, String(body.email || '').trim(), process.env.ADMIN_EMAIL);
-      const passOk = secretsMatch(secret, String(body.password || ''), process.env.ADMIN_PASSWORD);
+      const secret = adminEnv('ADMIN_SESSION_SECRET');
+      const emailOk = secretsMatch(secret, String(body.email || '').trim().toLowerCase(), adminEnv('ADMIN_EMAIL').toLowerCase());
+      const passOk = secretsMatch(secret, String(body.password || ''), adminEnv('ADMIN_PASSWORD'));
       if (!emailOk || !passOk) {
         send(res, 401, { erro: 'E-mail ou senha incorretos.' });
         return;

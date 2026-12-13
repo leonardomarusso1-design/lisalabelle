@@ -6,18 +6,31 @@ import { moneyFromCents } from '../lib/format';
 const campo = 'w-full rounded border border-sand bg-white px-3 py-2 text-sm outline-none focus:border-cta';
 
 async function api(path, options = {}) {
-  const res = await fetch(path, {
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options,
-  });
-  const data = await res.json().catch(() => ({}));
+  let res;
+  try {
+    res = await fetch(path, {
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      ...options,
+    });
+  } catch {
+    const err = new Error('O painel não conseguiu falar com o servidor. Tente de novo em instantes.');
+    err.status = 0;
+    throw err;
+  }
+  const data = await res.json().catch(() => null);
   if (!res.ok) {
-    const err = new Error(data.erro || 'Não foi possível concluir.');
+    const err = new Error(
+      (data && data.erro) || (
+        res.status === 401
+          ? 'E-mail ou senha incorretos.'
+          : 'O painel não conseguiu falar com o servidor. Tente de novo em instantes.'
+      ),
+    );
     err.status = res.status;
     throw err;
   }
-  return data;
+  return data || {};
 }
 
 function reaisParaCentavos(valor) {
@@ -46,24 +59,16 @@ export default function Painel() {
   const [aviso, setAviso] = useState('');
 
   useEffect(() => {
-    let robots = document.head.querySelector('meta[name="robots"]');
-    if (!robots) {
-      robots = document.createElement('meta');
-      robots.setAttribute('name', 'robots');
-      document.head.appendChild(robots);
-    }
-    const anterior = robots.getAttribute('content');
-    robots.setAttribute('content', 'noindex, nofollow');
-    return () => {
-      if (anterior) robots.setAttribute('content', anterior);
-      else robots.remove();
-    };
-  }, []);
-
-  useEffect(() => {
     api('/api/admin/session')
       .then(() => setModo('app'))
-      .catch((err) => setModo(err.status === 503 ? 'sem-config' : 'login'));
+      .catch((err) => {
+        if (err.status === 503) {
+          setModo('sem-config');
+          return;
+        }
+        setModo('login');
+        if (err.status !== 401) setErro(err.message);
+      });
   }, []);
 
   useEffect(() => {
@@ -81,6 +86,11 @@ export default function Painel() {
       await api('/api/admin/login', { method: 'POST', body: JSON.stringify(login) });
       setModo('app');
     } catch (err) {
+      if (err.status === 503) {
+        setModo('sem-config');
+        setErro('');
+        return;
+      }
       setErro(err.message);
     }
   };
@@ -202,7 +212,7 @@ export default function Painel() {
 
   return (
     <div className="min-h-screen bg-cream">
-      <Seo title="Painel" description="Acesso restrito da loja." />
+      <Seo title="Painel" description="Acesso restrito da loja." noindex />
       <header className="border-b border-sand">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
           <p className="font-serif text-xl">Painel da loja</p>
@@ -215,19 +225,18 @@ export default function Painel() {
       <div className="mx-auto max-w-5xl px-4 py-6">
         {modo === 'carregando' && <p>Carregando…</p>}
         {modo === 'sem-config' && (
-          <p className="max-w-xl">O painel ainda não tem e-mail, senha e segredo de sessão na Vercel. Eles não ficam no código do site.</p>
+          <p className="max-w-xl">O acesso do painel ainda não foi configurado no servidor. Confira as variáveis de ambiente e publique de novo.</p>
         )}
         {modo === 'login' && (
           <form onSubmit={entrar} className="mx-auto grid max-w-sm gap-3">
             <h1 className="font-serif text-3xl">Entrar</h1>
-            <p className="text-sm text-ink/70">Use o e-mail e a senha que você colocou nas variáveis da Vercel.</p>
             <label className="grid gap-1 text-sm font-semibold">E-mail
               <input type="email" autoComplete="username" required value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} className={campo} />
             </label>
             <label className="grid gap-1 text-sm font-semibold">Senha
               <input type="password" autoComplete="current-password" required value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} className={campo} />
             </label>
-            {erro && <p className="text-sm font-semibold text-cta">{erro}</p>}
+            {erro && <p className="text-sm font-semibold text-cta" role="alert">{erro}</p>}
             <button className="btn-cta" type="submit">Entrar</button>
           </form>
         )}
