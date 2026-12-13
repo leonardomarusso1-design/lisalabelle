@@ -19,6 +19,13 @@ create table if not exists public.products (
   option_order text[] not null default '{}',
   option_values jsonb not null default '{}'::jsonb,
   active boolean not null default true,
+  weight_kg numeric(8,3) check (weight_kg is null or (weight_kg > 0 and weight_kg <= 30)),
+  height_cm numeric(6,1) check (height_cm is null or (height_cm > 0 and height_cm <= 200)),
+  width_cm numeric(6,1) check (width_cm is null or (width_cm > 0 and width_cm <= 200)),
+  length_cm numeric(6,1) check (length_cm is null or (length_cm > 0 and length_cm <= 200)),
+  color_swatches jsonb not null default '{}'::jsonb,
+  composition text not null default '',
+  care text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -64,6 +71,14 @@ create table if not exists public.orders (
   address jsonb not null,
   subtotal_cents integer not null check (subtotal_cents >= 0),
   freight_cents integer not null default 0 check (freight_cents >= 0),
+  freight_service text not null default '',
+  freight_carrier text not null default '',
+  freight_days integer check (freight_days is null or freight_days >= 0),
+  freight_service_id integer check (freight_service_id is null or freight_service_id > 0),
+  freight_packages jsonb not null default '[]'::jsonb,
+  melhor_envio_cart_id text,
+  melhor_envio_cart_ids jsonb not null default '[]'::jsonb,
+  shipping_status text not null default '',
   total_cents integer not null check (total_cents >= 0),
   stock_applied boolean not null default false,
   attention text,
@@ -386,7 +401,19 @@ insert into public.store_settings (key, value) values
   ('prazo_envio', ''),
   ('frete_centavos', ''),
   ('mercado_livre_url', ''),
-  ('instagram', 'https://www.instagram.com/lisalabelleofc')
+  ('instagram', 'https://www.instagram.com/lisalabelleofc'),
+  ('cep_origem', ''),
+  ('free_shipping_min_cents', ''),
+  ('remetente_nome', ''),
+  ('remetente_telefone', ''),
+  ('remetente_email', ''),
+  ('remetente_documento', ''),
+  ('remetente_endereco', ''),
+  ('remetente_numero', ''),
+  ('remetente_complemento', ''),
+  ('remetente_bairro', ''),
+  ('remetente_cidade', ''),
+  ('remetente_uf', '')
 on conflict (key) do nothing;
 
 -- Produto real. Preço 3190 = R$ 31,90, o valor que o short já tinha no site.
@@ -446,9 +473,15 @@ begin
     (v_prod, '/fotos/short/preto.webp', 'Short tactel masculino preto', 'Preto', 0),
     (v_prod, '/fotos/short/preto-2.webp', 'Short tactel masculino preto, outro ângulo', 'Preto', 1),
     (v_prod, '/fotos/short/preto-3.webp', 'Short tactel masculino preto, detalhe', 'Preto', 2),
-    (v_prod, '/fotos/short/verde.webp', 'Short tactel masculino verde', 'Verde', 0),
-    (v_prod, '/fotos/short/verde-2.webp', 'Short tactel masculino verde, outro ângulo', 'Verde', 1),
-    (v_prod, '/fotos/short/verde-3.webp', 'Short tactel masculino verde, detalhe', 'Verde', 2);
+    (v_prod, '/fotos/short/verde-2.webp', 'Short tactel masculino verde', 'Verde', 0),
+    (v_prod, '/fotos/short/verde-3.webp', 'Short tactel masculino verde, outro ângulo', 'Verde', 1),
+    (v_prod, '/fotos/short/verde.webp', 'Short tactel masculino verde, foto alternativa', 'Verde', 2);
+
+  update public.products set
+    composition = 'Tactel',
+    care = 'Lavar à máquina com água fria, sem alvejante, e secar à sombra.',
+    color_swatches = '{"Azul":"#2750B8","Cinza":"#6E7278","Preto":"#222222","Verde":"#2A8F4A"}'::jsonb
+  where id = v_prod;
 end;
 $$;
 

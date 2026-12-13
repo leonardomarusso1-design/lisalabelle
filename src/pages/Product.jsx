@@ -1,31 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import Crossfade from '../components/Crossfade';
-import ProductImage from '../components/ProductImage';
+import Gallery from '../components/Gallery';
+import ProductCard from '../components/ProductCard';
 import Seo from '../components/Seo';
-import Faq from '../components/Faq';
-import TrustBar from '../components/TrustBar';
+import ShippingQuote from '../components/ShippingQuote';
 import SizeGuideModal from '../components/SizeGuideModal';
-import { CheckIcon, LockIcon } from '../components/Icons';
+import { CheckIcon, LockIcon, PixIcon, RefreshIcon } from '../components/Icons';
 import { useCart } from '../context/CartContext';
 import { useProducts } from '../context/ProductsContext';
 import { useStore } from '../context/StoreContext';
-import { catSlug, moneyFromCents } from '../lib/format';
-import { colorHex } from '../lib/colors';
+import { colorHex, swatchInk } from '../lib/colors';
+import { moneyFromCents } from '../lib/format';
 import { describeAttributes, findVariant, isValueAvailable, photosFor } from '../lib/variants';
 import NotFound from './NotFound';
 
 export default function Product() {
   const { sku } = useParams();
-  const { bySku, status } = useProducts();
+  const { products, bySku, status } = useProducts();
   const store = useStore();
   const { add, setOpen } = useCart();
   const p = bySku[sku];
   const [selecionado, setSelecionado] = useState({});
-  const [view, setView] = useState(0);
   const [err, setErr] = useState('');
   const [added, setAdded] = useState(false);
   const [guia, setGuia] = useState(false);
+  const [sticky, setSticky] = useState(false);
+  const botaoRef = useRef(null);
 
   useEffect(() => {
     if (!p) return;
@@ -35,9 +35,18 @@ export default function Product() {
       if (cor) inicial.Cor = cor;
     }
     setSelecionado(inicial);
-    setView(0);
     setErr('');
     setAdded(false);
+  }, [p]);
+
+  useEffect(() => {
+    const el = botaoRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const obs = new IntersectionObserver(([entry]) => {
+      setSticky(entry.boundingClientRect.top < 0 && !entry.isIntersecting);
+    }, { threshold: 0.2 });
+    obs.observe(el);
+    return () => obs.disconnect();
   }, [p]);
 
   if (status === 'loading') {
@@ -50,8 +59,14 @@ export default function Product() {
 
   const variant = findVariant(p.variantes, p.opcoes, selecionado);
   const photos = photosFor(p.imagens, selecionado);
-  const corAtual = selecionado.Cor || '';
   const preco = variant?.precoCentavos || p.precoCentavos;
+  const emEstoque = variant ? variant.estoque > 0 : p.variantes.some((item) => item.estoque > 0);
+  const podeComprar = Boolean(variant && variant.estoque > 0);
+  const guiaShort = /short/i.test(`${p.categoria} ${p.nome}`);
+  const relacionados = products.filter((item) => item.slug !== p.slug).slice(0, 4);
+  const itensFrete = variant
+    ? [{ variantId: variant.id, quantity: 1 }]
+    : [{ productId: p.id, quantity: 1 }];
   const wa = store.whatsapp
     ? `https://wa.me/${store.whatsapp}?text=${encodeURIComponent(`Olá! Tenho uma dúvida sobre ${p.nome} (${describeAttributes(selecionado, p.opcoes) || 'sem variação escolhida'}).`)}`
     : '';
@@ -65,13 +80,12 @@ export default function Product() {
       }
       return next;
     });
-    setView(0);
     setErr('');
     setAdded(false);
   };
 
   const addToBag = () => {
-    if (!variant || variant.estoque <= 0) {
+    if (!podeComprar) {
       setErr(p.opcoes.length ? 'Escolha uma combinação que esteja em estoque.' : 'Esta peça está esgotada.');
       return;
     }
@@ -104,78 +118,56 @@ export default function Product() {
     image: photos.map((foto) => foto.url),
     offers: {
       '@type': 'Offer',
+      url: typeof window !== 'undefined' ? window.location.href : undefined,
       price: (preco / 100).toFixed(2),
       priceCurrency: 'BRL',
-      availability: (variant ? variant.estoque : p.variantes.some((item) => item.estoque > 0))
-        ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      availability: emEstoque ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
     },
   };
 
+  const botao = (
+    <button type="button" onClick={addToBag} className="btn-cta min-h-14 w-full text-lg" disabled={Boolean(variant && variant.estoque <= 0)}>
+      {added ? 'Na sacola' : `Adicionar à sacola · ${moneyFromCents(preco)}`}
+    </button>
+  );
+
   return (
     <>
-      <Seo title={p.nome} description={p.descricao.slice(0, 160)} image={photos[0]?.url || '/fotos/short/preto.webp'} type="product" jsonLd={jsonLd} />
-      <div className="container-x pb-28 pt-4 md:pb-10 md:pt-6">
-        <nav aria-label="Trilha" className="mb-4 flex flex-wrap items-center gap-1 text-sm text-ink/70">
-          <Link to="/" className="hover:text-cta">Início</Link>
+      <Seo title={p.nome} description={(p.descricao || p.nome).slice(0, 160)} image={photos[0]?.url} type="product" jsonLd={jsonLd} />
+      <div className="container-x pb-28 pt-6 md:pb-16 md:pt-8">
+        <nav aria-label="Trilha" className="mb-6 flex flex-wrap items-center gap-2 text-muted">
+          <Link to="/" className="hover:text-ink">Início</Link>
           <span aria-hidden="true">/</span>
-          {p.categoria && <Link to={`/categoria/${catSlug(p.categoria)}`} className="hover:text-cta">{p.categoria}</Link>}
+          {p.categoriaSlug && <Link to={`/categoria/${p.categoriaSlug}`} className="hover:text-ink">{p.categoria}</Link>}
           {p.categoria && <span aria-hidden="true">/</span>}
           <span className="text-ink">{p.nome}</span>
         </nav>
 
-        <div className="grid-12 gap-y-8">
-          <div className="col-span-12 lg:col-span-7">
-            <div className="flex flex-col gap-3 lg:flex-row-reverse lg:items-start">
-              <div className="relative mx-auto aspect-[4/5] w-full max-w-[520px] overflow-hidden bg-sand shadow-sm">
-                <Crossfade id={`${corAtual}|${view}`}>
-                  <ProductImage product={p} color={corAtual} view={photos.length ? view : 0} priority />
-                </Crossfade>
-                {!photos.length && (
-                  <span className="absolute left-3 top-3 bg-cream/95 px-2 py-1 text-xs font-semibold">Foto em breve</span>
-                )}
-                {corAtual && <span className="absolute bottom-3 right-3 bg-cream/90 px-3 py-1.5 text-sm font-semibold shadow-sm">{corAtual}</span>}
-              </div>
-              {photos.length > 1 && (
-                <div className="flex gap-3 overflow-x-auto pb-1 lg:w-24 lg:flex-col">
-                  {photos.map((foto, i) => (
-                    <button
-                      key={foto.url}
-                      onClick={() => setView(i)}
-                      aria-label={`Ver foto ${i + 1}`}
-                      aria-current={view === i}
-                      className={`aspect-[4/5] w-20 shrink-0 overflow-hidden bg-sand lg:w-full ${view === i ? 'ring-2 ring-cta ring-offset-2' : 'opacity-70'}`}
-                    >
-                      <img src={foto.url} alt="" className="h-full w-full object-cover" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+        <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-16">
+          <Gallery photos={photos} nome={p.nome} />
 
-          <div className="col-span-12 lg:col-span-5">
-            {p.categoria && <p className="font-semibold uppercase tracking-widest text-cta">{p.categoria}</p>}
-            <h1 className="mt-1 font-serif text-2xl font-bold md:text-3xl">{p.nome}</h1>
-            <p className="mt-4 font-serif text-3xl font-bold">{moneyFromCents(preco)}</p>
-            <p className="mt-2 flex items-center gap-2 text-sm text-ink/75">
-              <LockIcon width={16} height={16} className="text-cta" /> Pagamento seguro pela InfinitePay
-            </p>
+          <div>
+            {p.categoria && <p className="text-sm font-semibold uppercase tracking-[0.16em] text-cta">{p.categoria}</p>}
+            <h1 className="mt-2 font-serif text-3xl md:text-4xl">{p.nome}</h1>
+            <p className="mt-5 font-serif text-4xl">{moneyFromCents(preco)}</p>
+            <p className="mt-2 text-muted">Parcele no cartão no checkout da InfinitePay.</p>
 
             {p.opcoes.map((opcao) => (
-              <div key={opcao} className="mt-6">
+              <div key={opcao} className="mt-8">
                 <div className="flex items-center justify-between gap-3">
                   <p className="font-semibold">{opcao}: <span className="font-normal text-cta">{selecionado[opcao] || 'escolha'}</span></p>
                   {opcao === 'Tamanho' && (
-                    <button type="button" onClick={() => setGuia(true)} className="text-xs font-semibold text-cta underline">
-                      Ver tamanhos
+                    <button type="button" onClick={() => setGuia(true)} className="min-h-11 font-semibold text-cta underline">
+                      Guia de medidas
                     </button>
                   )}
                 </div>
-                <div className={`mt-2.5 flex flex-wrap gap-2 ${opcao === 'Cor' ? '' : 'grid grid-cols-2 sm:grid-cols-4'}`} role="radiogroup" aria-label={opcao}>
+                <div className={`mt-3 flex flex-wrap gap-2 ${opcao === 'Cor' ? '' : ''}`} role="radiogroup" aria-label={opcao}>
                   {(p.valores[opcao] || []).map((valor) => {
                     const disponivel = isValueAvailable(p.variantes, p.opcoes, selecionado, opcao, valor);
                     const ativo = selecionado[opcao] === valor;
                     if (opcao === 'Cor') {
+                      const hex = colorHex(valor, p.coresHex);
                       return (
                         <button
                           key={valor}
@@ -186,10 +178,10 @@ export default function Product() {
                           aria-label={disponivel ? valor : `${valor}, esgotada`}
                           title={disponivel ? valor : `${valor} esgotada`}
                           onClick={() => escolher(opcao, valor)}
-                          className={`relative h-11 w-11 rounded-full border border-ink/20 disabled:cursor-not-allowed disabled:opacity-35 ${ativo ? 'ring-2 ring-cta ring-offset-2' : ''}`}
-                          style={{ backgroundColor: colorHex(valor) }}
+                          className={`relative h-11 w-11 rounded-full border border-ink/30 disabled:cursor-not-allowed disabled:opacity-35 ${ativo ? 'ring-2 ring-cta ring-offset-2' : ''}`}
+                          style={{ backgroundColor: hex }}
                         >
-                          {ativo && <CheckIcon className="absolute inset-0 m-auto text-cream" width={18} height={18} />}
+                          {ativo && <CheckIcon className="absolute inset-0 m-auto" width={18} height={18} style={{ color: swatchInk(hex) }} />}
                         </button>
                       );
                     }
@@ -201,7 +193,7 @@ export default function Product() {
                         aria-checked={ativo}
                         disabled={!disponivel}
                         onClick={() => escolher(opcao, valor)}
-                        className={`min-h-12 border px-2 font-semibold ${disponivel ? '' : 'cursor-not-allowed text-ink/35 line-through'} ${ativo ? 'border-ink bg-ink text-cream' : 'border-ink/30'}`}
+                        className={`min-h-11 min-w-11 border px-4 font-semibold ${disponivel ? '' : 'cursor-not-allowed text-muted line-through'} ${ativo ? 'border-ink bg-ink text-cream' : 'border-ink/30 bg-white'}`}
                       >
                         {valor}
                       </button>
@@ -211,19 +203,28 @@ export default function Product() {
               </div>
             ))}
 
-            {variant && variant.estoque > 0 && variant.estoque < 10 && (
-              <p className="mt-4 text-sm font-semibold text-cta">{variant.estoque} em estoque</p>
+            {variant && (
+              <p className="mt-4 font-semibold">{variant.estoque > 0 ? `${variant.estoque} em estoque` : 'Esgotado nesta combinação'}</p>
             )}
+            {!variant && p.opcoes.length > 0 && <p className="mt-4 text-muted">Escolha as opções para ver o estoque.</p>}
             {err && <p role="alert" className="mt-3 font-semibold text-cta">{err}</p>}
 
-            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-sand bg-cream p-3 md:static md:mt-8 md:border-0 md:bg-transparent md:p-0">
-              <button type="button" onClick={addToBag} className="btn-cta w-full" disabled={Boolean(variant && variant.estoque <= 0)}>
-                {added ? 'Na sacola' : `Adicionar à sacola · ${moneyFromCents(preco)}`}
-              </button>
+            <div ref={botaoRef} className="mt-8">{botao}</div>
+
+            <div className="mt-6 space-y-4 border border-sand bg-white p-4">
+              <ShippingQuote items={itensFrete} />
+              <ul className="grid gap-2 text-sm">
+                <li className="flex items-center gap-2"><PixIcon width={18} height={18} className="text-cta" /> Pix e cartão</li>
+                <li className="flex items-center gap-2"><LockIcon width={18} height={18} className="text-cta" /> Compra segura</li>
+                <li className="flex items-center gap-2">
+                  <RefreshIcon width={18} height={18} className="text-cta" />
+                  <span>Troca em até 7 dias após o recebimento. <Link to="/trocas" className="font-semibold text-cta underline">Ver trocas</Link></span>
+                </li>
+              </ul>
             </div>
 
             {store.mercadoLivreUrl && (
-              <a href={store.mercadoLivreUrl} target="_blank" rel="noreferrer" className="btn-ghost mt-3 w-full">
+              <a href={store.mercadoLivreUrl} target="_blank" rel="noreferrer" className="btn-ghost mt-4 w-full">
                 Comprar no Mercado Livre
               </a>
             )}
@@ -233,22 +234,45 @@ export default function Product() {
               </a>
             )}
 
-            <div className="mt-8 border-t border-sand pt-6">
-              <h2 className="text-lg font-semibold">Descrição</h2>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink/85">{p.descricao}</p>
+            <div className="mt-10 divide-y divide-sand border-y border-sand">
+              {[
+                ['Descrição', <p key="d" className="whitespace-pre-line">{p.descricao || 'A loja ainda não publicou a descrição.'}</p>],
+                ['Composição', <p key="c">{p.composicao || 'A loja ainda não publicou a composição desta peça.'}</p>],
+                ['Cuidados', <p key="u">{p.cuidados || 'A loja ainda não publicou os cuidados desta peça.'}</p>],
+                ['Trocas', <p key="t">Em compra pela internet, você pode desistir em até 7 dias depois de receber o produto, pelo Código de Defesa do Consumidor. <Link to="/trocas" className="font-semibold text-cta underline">Página de trocas</Link></p>],
+              ].map(([titulo, corpo]) => (
+                <details key={titulo} className="group py-1">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-3 font-semibold">
+                    {titulo}
+                    <span aria-hidden="true" className="text-cta">+</span>
+                  </summary>
+                  <div className="pb-4 text-muted">{corpo}</div>
+                </details>
+              ))}
             </div>
           </div>
         </div>
 
-        <div className="mt-12">
-          <Faq itens={[
-            { pergunta: 'Como sei se tem o meu tamanho?', resposta: 'Escolha a cor. Os tamanhos sem estoque ficam riscados e não entram na sacola.' },
-            { pergunta: 'Onde eu pago?', resposta: 'Na sacola, em Finalizar compra. O pagamento abre no checkout da InfinitePay.' },
-          ]} />
+        {relacionados.length > 0 && (
+          <section className="mt-16" aria-labelledby="relacionados">
+            <h2 id="relacionados" className="font-serif text-3xl">Você também pode gostar</h2>
+            <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+              {relacionados.map((item, index) => <ProductCard key={item.slug} product={item} index={index} />)}
+            </div>
+          </section>
+        )}
+      </div>
+
+      <div className={`fixed inset-x-0 bottom-0 z-30 border-t border-sand bg-cream p-3 md:hidden ${sticky ? '' : 'hidden'}`}>
+        <div className="flex items-center gap-3">
+          <p className="min-w-0 flex-1 font-semibold">{moneyFromCents(preco)}</p>
+          <button type="button" onClick={addToBag} className="btn-cta min-h-12 shrink-0 px-5" disabled={Boolean(variant && variant.estoque <= 0)}>
+            {added ? 'Na sacola' : 'Adicionar'}
+          </button>
         </div>
       </div>
-      <TrustBar />
-      <SizeGuideModal isOpen={guia} onClose={() => setGuia(false)} />
+
+      <SizeGuideModal isOpen={guia} onClose={() => setGuia(false)} tipo={guiaShort ? 'short' : 'geral'} />
     </>
   );
 }

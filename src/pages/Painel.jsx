@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Seo from '../components/Seo';
+import { colorHex } from '../lib/colors';
 import { moneyFromCents } from '../lib/format';
 
 const campo = 'w-full rounded border border-sand bg-white px-3 py-2 text-sm outline-none focus:border-cta';
@@ -44,6 +45,8 @@ function reaisParaCentavos(valor) {
 const VAZIO = {
   nome: '', descricao: '', preco: '', ativo: true, categoriaId: '', novaCategoria: '',
   opcoes: 'Cor, Tamanho', variantes: [{ atributos: {}, estoque: 0 }], imagens: [],
+  peso: '', altura: '', largura: '', comprimento: '',
+  composicao: '', cuidados: '', swatches: {},
 };
 
 export default function Painel() {
@@ -56,7 +59,9 @@ export default function Painel() {
   const [editando, setEditando] = useState(null);
   const [form, setForm] = useState(VAZIO);
   const [config, setConfig] = useState({});
-  const [aviso, setAviso] = useState('');
+  const [meErro, setMeErro] = useState('');
+  const [meAlvo, setMeAlvo] = useState('');
+  const [meCode, setMeCode] = useState('');
 
   useEffect(() => {
     api('/api/admin/session')
@@ -117,9 +122,16 @@ export default function Painel() {
       variantes: (product.product_variants || []).filter((v) => v.active).map((v) => ({
         id: v.id, atributos: v.attributes || {}, estoque: v.stock,
       })),
-      imagens: (product.product_images || []).slice().sort((a, b) => a.position - b.position).map((img) => ({
-        url: img.url, alt: img.alt || '', cor: img.color || '', posicao: img.position,
+      imagens: (product.product_images || []).slice().sort((a, b) => a.position - b.position).map((img, index) => ({
+        url: img.url, alt: img.alt || '', cor: img.color || '', posicao: index,
       })),
+      peso: medidaCampo(product.weight_kg),
+      altura: medidaCampo(product.height_cm),
+      largura: medidaCampo(product.width_cm),
+      comprimento: medidaCampo(product.length_cm),
+      composicao: product.composition || '',
+      cuidados: product.care || '',
+      swatches: { ...(product.color_swatches || {}) },
     });
   };
 
@@ -137,7 +149,14 @@ export default function Painel() {
       novaCategoria: form.novaCategoria,
       opcoes,
       variantes: opcoes.length ? form.variantes : [{ estoque: Number(form.variantes[0]?.estoque || 0), atributos: {} }],
-      imagens: form.imagens,
+      imagens: form.imagens.map((img, index) => ({ ...img, posicao: index })),
+      pesoKg: form.peso,
+      alturaCm: form.altura,
+      larguraCm: form.largura,
+      comprimentoCm: form.comprimento,
+      composicao: form.composicao,
+      cuidados: form.cuidados,
+      coresHex: form.swatches,
     };
     try {
       if (editando === 'novo') await api('/api/admin/produtos', { method: 'POST', body: JSON.stringify(body) });
@@ -154,6 +173,24 @@ export default function Painel() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    await subirFoto(file, (salva, atual) => ({
+      ...atual,
+      imagens: [...atual.imagens, { url: salva.url, alt: atual.nome, cor: atual.corUpload || '', posicao: atual.imagens.length }],
+    }));
+  };
+
+  const trocarFoto = async (index, event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    await subirFoto(file, (salva, atual) => {
+      const imagens = atual.imagens.slice();
+      imagens[index] = { ...imagens[index], url: salva.url };
+      return { ...atual, imagens };
+    });
+  };
+
+  const subirFoto = async (file, aplicar) => {
     const dataBase64 = await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
@@ -162,13 +199,36 @@ export default function Painel() {
     });
     try {
       const salva = await api('/api/admin/upload', { method: 'POST', body: JSON.stringify({ dataBase64 }) });
-      setForm((atual) => ({
-        ...atual,
-        imagens: [...atual.imagens, { url: salva.url, alt: atual.nome, cor: '', posicao: atual.imagens.length }],
-      }));
+      setForm((atual) => aplicar(salva, atual));
     } catch (err) {
       setErro(err.message);
     }
+  };
+
+  const alterarFoto = (index, patch) => {
+    setForm((atual) => {
+      const imagens = atual.imagens.slice();
+      imagens[index] = { ...imagens[index], ...patch };
+      return { ...atual, imagens };
+    });
+  };
+
+  const moverFoto = (index, direcao) => {
+    setForm((atual) => {
+      const foto = atual.imagens[index];
+      if (!foto) return atual;
+      const mesmos = atual.imagens
+        .map((img, i) => ({ img, i }))
+        .filter((item) => (item.img.cor || '') === (foto.cor || ''));
+      const posicao = mesmos.findIndex((item) => item.i === index);
+      const vizinho = mesmos[posicao + direcao];
+      if (!vizinho) return atual;
+      const imagens = atual.imagens.slice();
+      const troca = imagens[index];
+      imagens[index] = imagens[vizinho.i];
+      imagens[vizinho.i] = troca;
+      return { ...atual, imagens: reindexar(imagens) };
+    });
   };
 
   const acaoPedido = async (code, acao) => {
@@ -181,12 +241,32 @@ export default function Painel() {
     }
   };
 
+  const mandarMelhorEnvio = async (code) => {
+    setMeErro('');
+    setMeAlvo(code);
+    setMeCode(code);
+    try {
+      const data = await api(`/api/admin/pedidos/${code}/melhor-envio`, { method: 'POST', body: '{}' });
+      setAviso(data.mensagem || 'Pedido colocado no carrinho do Melhor Envio.');
+      setPedidos(await api('/api/admin/pedidos'));
+    } catch (err) {
+      setMeErro(err.message);
+    } finally {
+      setMeCode('');
+    }
+  };
+
   const salvarLoja = async (event) => {
     event.preventDefault();
     setErro('');
     const frete = config.frete_reais == null ? String(config.frete_centavos || '') : reaisParaCentavos(config.frete_reais);
+    const gratis = config.gratis_reais == null ? String(config.free_shipping_min_cents || '') : reaisParaCentavos(config.gratis_reais);
     if (config.frete_reais != null && config.frete_reais.trim() && frete === '') {
-      setErro('Informe o frete em reais, por exemplo 12,90, ou deixe em branco.');
+      setErro('Informe o frete reserva em reais, por exemplo 12,90, ou deixe em branco.');
+      return;
+    }
+    if (config.gratis_reais != null && config.gratis_reais.trim() && gratis === '') {
+      setErro('Informe o frete grátis em reais, por exemplo 99,00, ou deixe em branco.');
       return;
     }
     try {
@@ -200,8 +280,20 @@ export default function Painel() {
           whatsapp: config.whatsapp || '',
           prazo_envio: config.prazo_envio || '',
           frete_centavos: frete,
+          free_shipping_min_cents: gratis,
+          cep_origem: config.cep_origem || '',
           mercado_livre_url: config.mercado_livre_url || '',
           instagram: config.instagram || '',
+          remetente_nome: config.remetente_nome || '',
+          remetente_telefone: config.remetente_telefone || '',
+          remetente_email: config.remetente_email || '',
+          remetente_documento: config.remetente_documento || '',
+          remetente_endereco: config.remetente_endereco || '',
+          remetente_numero: config.remetente_numero || '',
+          remetente_complemento: config.remetente_complemento || '',
+          remetente_bairro: config.remetente_bairro || '',
+          remetente_cidade: config.remetente_cidade || '',
+          remetente_uf: config.remetente_uf || '',
         }),
       });
       setAviso('Dados da loja salvos.');
@@ -217,7 +309,7 @@ export default function Painel() {
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
           <p className="font-serif text-xl">Painel da loja</p>
           <div className="flex items-center gap-4 text-sm">
-            <Link to="/" className="text-ink/70 underline">Ver a loja</Link>
+            <Link to="/" className="text-muted underline">Ver a loja</Link>
             {modo === 'app' && <button type="button" onClick={sair} className="font-semibold">Sair</button>}
           </div>
         </div>
@@ -269,7 +361,29 @@ export default function Painel() {
                         <li key={index}>{item.quantity}× {item.name} {resumo(item.attributes)}</li>
                       ))}
                     </ul>
-                    <p className="mt-2 font-semibold">{moneyFromCents(pedido.total_cents)}</p>
+                    <p className="mt-2 text-sm">Produtos {moneyFromCents(pedido.subtotal_cents)} · Frete {moneyFromCents(pedido.freight_cents)} · Total {moneyFromCents(pedido.total_cents)}</p>
+                    {(pedido.freight_service || pedido.freight_carrier) && (
+                      <p className="text-sm">
+                        {[pedido.freight_carrier, pedido.freight_service].filter(Boolean).join(' · ')}
+                        {Number.isInteger(pedido.freight_days) ? ` · ${pedido.freight_days} dias úteis` : ''}
+                        {pedido.freight_service_id ? ` · serviço ${pedido.freight_service_id}` : ''}
+                      </p>
+                    )}
+                    {pedido.shipping_status && <p className="text-sm font-semibold">{pedido.shipping_status}</p>}
+                    {idsCarrinho(pedido).length > 0 && (
+                      <p className="text-sm">
+                        Código no Melhor Envio: {idsCarrinho(pedido).join(', ')}. {' '}
+                        <a className="font-semibold text-cta underline" href="https://melhorenvio.com.br/carrinho" target="_blank" rel="noreferrer">Abrir o carrinho do Melhor Envio</a>
+                      </p>
+                    )}
+                    {meAlvo === pedido.code && meErro && <p className="mt-2 text-sm font-semibold text-cta" role="alert">{meErro}</p>}
+                    {pedido.status === 'pago' && !idsCarrinho(pedido).length && (
+                      pedido.freight_service_id ? (
+                        <button type="button" className="btn-cta mt-3" disabled={meCode === pedido.code} onClick={() => mandarMelhorEnvio(pedido.code)}>
+                          {meCode === pedido.code ? 'Enviando…' : 'Mandar para o Melhor Envio'}
+                        </button>
+                      ) : <p className="mt-2 text-sm">Este pedido não tem um serviço do Melhor Envio. O frete foi grátis ou um valor fixo, sem cotação.</p>
+                    )}
                     {pedido.attention && <p className="mt-2 text-sm text-cta">{pedido.attention}</p>}
                     <div className="mt-3 flex flex-wrap gap-2">
                       {pedido.status === 'pago' && <button type="button" className="btn-ghost px-4 py-2" onClick={() => acaoPedido(pedido.code, 'enviado')}>Marcar enviado</button>}
@@ -292,7 +406,7 @@ export default function Painel() {
                       <article key={product.id} className="flex flex-col gap-3 border border-sand bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <h2 className="font-semibold">{product.name}</h2>
-                          <p className="text-sm text-ink/70">{moneyFromCents(product.price_cents)} · {estoque} em estoque · {product.active ? 'à venda' : 'pausado'}</p>
+                          <p className="text-sm text-muted">{moneyFromCents(product.price_cents)} · {estoque} em estoque · {product.active ? 'à venda' : 'pausado'}</p>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <button type="button" className="btn-ghost px-4 py-2" onClick={() => abrir(product)}>Editar</button>
@@ -334,9 +448,31 @@ export default function Painel() {
                 <label className="grid gap-1 text-sm font-semibold">Descrição
                   <textarea required rows={5} value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} className={campo} />
                 </label>
+                <label className="grid gap-1 text-sm font-semibold">Composição
+                  <input value={form.composicao} onChange={(e) => setForm({ ...form, composicao: e.target.value })} className={campo} placeholder="Tactel" />
+                </label>
+                <label className="grid gap-1 text-sm font-semibold">Cuidados
+                  <textarea rows={3} value={form.cuidados} onChange={(e) => setForm({ ...form, cuidados: e.target.value })} className={campo} />
+                </label>
                 <label className="grid gap-1 text-sm font-semibold">Preço (reais)
                   <input required value={form.preco} onChange={(e) => setForm({ ...form, preco: e.target.value })} className={campo} inputMode="decimal" placeholder="31,90" />
                 </label>
+                <fieldset className="grid gap-3 border border-sand p-3">
+                  <legend className="px-1 text-sm font-semibold">Envio</legend>
+                  <p className="text-sm text-muted">Vazio usa o padrão da categoria. Shorts e camisolas: 0,3 kg e 4 x 25 x 30 cm. Bijuterias e jóias: 0,1 kg e 2 x 11 x 16 cm.</p>
+                  <div className="grid gap-3 sm:grid-cols-4">
+                    {[
+                      ['peso', 'Peso (kg)'],
+                      ['altura', 'Altura (cm)'],
+                      ['largura', 'Largura (cm)'],
+                      ['comprimento', 'Comprimento (cm)'],
+                    ].map(([key, rotulo]) => (
+                      <label key={key} className="grid gap-1 text-sm font-semibold">{rotulo}
+                        <input value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className={campo} inputMode="decimal" />
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <label className="grid gap-1 text-sm font-semibold">Categoria
                   <select value={form.categoriaId} onChange={(e) => setForm({ ...form, categoriaId: e.target.value })} className={campo}>
                     <option value="">Sem categoria</option>
@@ -353,7 +489,7 @@ export default function Painel() {
                 <label className="grid gap-1 text-sm font-semibold">Opções, separadas por vírgula
                   <input value={form.opcoes} onChange={(e) => setForm({ ...form, opcoes: e.target.value })} className={campo} placeholder="Cor, Tamanho" />
                 </label>
-                <p className="text-sm text-ink/70">Jóia sem tamanho: deixe as opções em branco e informe só o estoque. Camisola pode ter só Tamanho.</p>
+                <p className="text-sm text-muted">Jóia sem tamanho: deixe as opções em branco e informe só o estoque. Camisola pode ter só Tamanho.</p>
                 {opcoes.length === 0 ? (
                   <label className="grid gap-1 text-sm font-semibold">Estoque
                     <input type="number" min="0" value={form.variantes[0]?.estoque ?? 0} onChange={(e) => setForm({ ...form, variantes: [{ estoque: Number(e.target.value), atributos: {} }] })} className={campo} />
@@ -384,21 +520,52 @@ export default function Painel() {
                 )}
                 <div>
                   <p className="text-sm font-semibold">Fotos</p>
+                  <p className="mt-1 text-sm text-muted">Envie, troque, reordene ou tire a foto desta peça. Tirar daqui não apaga o arquivo. A primeira foto de cada cor é a principal.</p>
+                  {form.imagens.some((img) => String(img.url).includes('/fotos/short/verde.webp')) && (
+                    <p className="mt-2 text-sm">A foto verde.webp é um verde-limão, diferente de verde-2 e verde-3. Coloque verde-2.webp como a primeira da cor Verde.</p>
+                  )}
+                  <label className="mt-3 grid gap-1 text-sm font-semibold">Cor da próxima foto
+                    <select value={form.corUpload || ''} onChange={(e) => setForm({ ...form, corUpload: e.target.value })} className={campo}>
+                      <option value="">Sem cor específica</option>
+                      {coresDoForm(form).map((cor) => <option key={cor}>{cor}</option>)}
+                    </select>
+                  </label>
                   <input type="file" accept="image/jpeg,image/png,image/webp" onChange={enviarFoto} className="mt-2 block w-full text-sm" />
                   <ul className="mt-3 grid gap-3">
                     {form.imagens.map((img, index) => (
-                      <li key={img.url} className="flex items-center gap-3">
-                        <img src={img.url} alt="" className="h-16 w-14 object-cover bg-sand" />
-                        <input aria-label="Cor da foto" placeholder="Cor da foto, se houver" value={img.cor} onChange={(e) => {
-                          const imagens = form.imagens.slice();
-                          imagens[index] = { ...img, cor: e.target.value };
-                          setForm({ ...form, imagens });
-                        }} className={campo} />
-                        <button type="button" className="text-sm underline" onClick={() => setForm({ ...form, imagens: form.imagens.filter((_, i) => i !== index) })}>Tirar</button>
+                      <li key={`${img.url}-${index}`} className="grid gap-2 border border-sand p-3 sm:grid-cols-[4.5rem_1fr]">
+                        <img src={img.url} alt="" className="h-20 w-16 bg-sand object-cover" />
+                        <div className="grid gap-2">
+                          <label className="grid gap-1 text-sm font-semibold">Cor
+                            <input aria-label="Cor da foto" value={img.cor} onChange={(e) => alterarFoto(index, { cor: e.target.value })} className={campo} />
+                          </label>
+                          <div className="flex flex-wrap gap-2">
+                            <button type="button" className="min-h-11 px-2 underline" onClick={() => moverFoto(index, -1)}>Subir</button>
+                            <button type="button" className="min-h-11 px-2 underline" onClick={() => moverFoto(index, 1)}>Descer</button>
+                            <label className="inline-flex min-h-11 cursor-pointer items-center underline">
+                              Trocar
+                              <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => trocarFoto(index, event)} />
+                            </label>
+                            <button type="button" className="min-h-11 px-2 underline" onClick={() => setForm({ ...form, imagens: reindexar(form.imagens.filter((_, i) => i !== index)) })}>Tirar da peça</button>
+                          </div>
+                        </div>
                       </li>
                     ))}
                   </ul>
                 </div>
+                {coresDoForm(form).length > 0 && (
+                  <fieldset className="grid gap-3 border border-sand p-3">
+                    <legend className="px-1 text-sm font-semibold">Cores das amostras</legend>
+                    <p className="text-sm text-muted">O nome muda a cor nas variações e nas fotos. O código pinta a bolinha na loja.</p>
+                    {coresDoForm(form).map((cor, indice) => (
+                      <div key={indice} className="grid items-center gap-2 sm:grid-cols-[1fr_8rem_3rem]">
+                        <input aria-label={`Nome da cor ${cor}`} value={cor} onChange={(e) => setForm(renomearCor(form, cor, e.target.value))} className={campo} />
+                        <input aria-label={`Código da cor ${cor}`} value={form.swatches?.[cor] || colorHex(cor)} onChange={(e) => setForm({ ...form, swatches: { ...form.swatches, [cor]: e.target.value } })} className={campo} />
+                        <input aria-label={`Amostra ${cor}`} type="color" value={hexSeguro(form.swatches?.[cor] || colorHex(cor)).toLowerCase()} onChange={(e) => setForm({ ...form, swatches: { ...form.swatches, [cor]: e.target.value.toUpperCase() } })} className="h-11 w-11 border border-sand bg-white" />
+                      </div>
+                    ))}
+                  </fieldset>
+                )}
                 <div className="flex flex-wrap gap-3">
                   <button className="btn-cta" type="submit">Salvar</button>
                   <button type="button" className="btn-ghost" onClick={() => setEditando(null)}>Cancelar</button>
@@ -423,9 +590,35 @@ export default function Painel() {
                     <input value={config[key] || ''} onChange={(e) => setConfig({ ...config, [key]: e.target.value })} className={campo} />
                   </label>
                 ))}
-                <label className="grid gap-1 text-sm font-semibold">Frete em reais. Em branco se ainda não estiver definido.
+                <label className="grid gap-1 text-sm font-semibold">Frete reserva em reais. Usado só se a cotação do Melhor Envio falhar. Em branco deixa sem esse recurso. 0 é frete grátis.
                   <input value={config.frete_reais ?? (config.frete_centavos ? (Number(config.frete_centavos) / 100).toFixed(2).replace('.', ',') : '')} onChange={(e) => setConfig({ ...config, frete_reais: e.target.value })} className={campo} placeholder="12,90" />
                 </label>
+                <label className="grid gap-1 text-sm font-semibold">Frete grátis a partir de (reais). Em branco desliga. 0 deixa qualquer pedido com frete grátis.
+                  <input value={config.gratis_reais ?? (config.free_shipping_min_cents !== undefined && config.free_shipping_min_cents !== '' ? (Number(config.free_shipping_min_cents) / 100).toFixed(2).replace('.', ',') : '')} onChange={(e) => setConfig({ ...config, gratis_reais: e.target.value })} className={campo} placeholder="150,00" />
+                </label>
+                <label className="grid gap-1 text-sm font-semibold">CEP de origem do envio
+                  <input value={config.cep_origem || ''} onChange={(e) => setConfig({ ...config, cep_origem: e.target.value })} className={campo} inputMode="numeric" placeholder="00000-000" />
+                </label>
+                <fieldset className="grid gap-3 border border-sand p-3">
+                  <legend className="px-1 text-sm font-semibold">Quem envia (Melhor Envio)</legend>
+                  <p className="text-sm text-muted">Preencha quando for gerar etiqueta. O documento pode ficar vazio se a loja ainda não tiver CPF ou CNPJ. A variável STORE_SENDER_DOCUMENT também serve.</p>
+                  {[
+                    ['remetente_nome', 'Nome'],
+                    ['remetente_telefone', 'Telefone'],
+                    ['remetente_email', 'E-mail'],
+                    ['remetente_documento', 'CPF ou CNPJ, se houver'],
+                    ['remetente_endereco', 'Rua'],
+                    ['remetente_numero', 'Número'],
+                    ['remetente_complemento', 'Complemento'],
+                    ['remetente_bairro', 'Bairro'],
+                    ['remetente_cidade', 'Cidade'],
+                    ['remetente_uf', 'UF'],
+                  ].map(([key, rotulo]) => (
+                    <label key={key} className="grid gap-1 text-sm font-semibold">{rotulo}
+                      <input value={config[key] || ''} onChange={(e) => setConfig({ ...config, [key]: e.target.value })} className={campo} />
+                    </label>
+                  ))}
+                </fieldset>
                 <button className="btn-cta" type="submit">Salvar dados</button>
               </form>
             )}
@@ -465,5 +658,63 @@ function payloadPausa(product) {
     imagens: (product.product_images || []).map((img) => ({
       url: img.url, alt: img.alt, cor: img.color || '', posicao: img.position,
     })),
+    pesoKg: product.weight_kg ?? '',
+    alturaCm: product.height_cm ?? '',
+    larguraCm: product.width_cm ?? '',
+    comprimentoCm: product.length_cm ?? '',
+    composicao: product.composition || '',
+    cuidados: product.care || '',
+    coresHex: product.color_swatches || {},
+  };
+}
+
+function medidaCampo(value) {
+  if (value == null || value === '') return '';
+  return String(value).replace('.', ',');
+}
+
+function idsCarrinho(pedido) {
+  const lista = Array.isArray(pedido.melhor_envio_cart_ids) ? pedido.melhor_envio_cart_ids : [];
+  if (lista.length) return lista.map(String);
+  return pedido.melhor_envio_cart_id ? [String(pedido.melhor_envio_cart_id)] : [];
+}
+
+function coresDoForm(form) {
+  const cores = [];
+  for (const variant of form.variantes || []) {
+    const cor = String(variant.atributos?.Cor || '').trim();
+    if (cor && !cores.includes(cor)) cores.push(cor);
+  }
+  for (const img of form.imagens || []) {
+    const cor = String(img.cor || '').trim();
+    if (cor && !cores.includes(cor)) cores.push(cor);
+  }
+  return cores;
+}
+
+function reindexar(imagens) {
+  return imagens.map((img, index) => ({ ...img, posicao: index }));
+}
+
+function hexSeguro(value) {
+  return /^#[0-9A-Fa-f]{6}$/.test(value || '') ? value : '#8A8178';
+}
+
+function renomearCor(form, antiga, nova) {
+  const swatches = { ...(form.swatches || {}) };
+  if (antiga !== nova) {
+    const hex = swatches[antiga];
+    delete swatches[antiga];
+    if (nova.trim()) swatches[nova] = hex || '';
+  }
+  return {
+    ...form,
+    swatches,
+    variantes: form.variantes.map((variant) => (
+      variant.atributos?.Cor === antiga
+        ? { ...variant, atributos: { ...variant.atributos, Cor: nova } }
+        : variant
+    )),
+    imagens: form.imagens.map((img) => (img.cor === antiga ? { ...img, cor: nova } : img)),
   };
 }

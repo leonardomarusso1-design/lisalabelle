@@ -71,12 +71,12 @@ function PedidoView({ code, slug = '', transaction = '', capture = '', receipt =
       <div className="container-x max-w-2xl py-10 md:py-14">
         <h1 className="font-serif text-3xl">Seu pedido</h1>
         {erro && <p className="mt-4 text-cta" role="alert">{erro}</p>}
-        {!pedido && !erro && <p className="mt-4 text-ink/70">Consultando o pagamento…</p>}
+        {!pedido && !erro && <p className="mt-4 text-muted">Consultando o pagamento…</p>}
         {pedido && (
           <div className="mt-6 border border-sand bg-white p-5">
-            <p className="text-sm text-ink/70">Código</p>
+            <p className="text-sm text-muted">Código</p>
             <p className="font-semibold">{pedido.code}</p>
-            <p className="mt-4 text-sm text-ink/70">Situação</p>
+            <p className="mt-4 text-sm text-muted">Situação</p>
             <p className="text-xl font-semibold">{pedido.statusLabel}</p>
             {pedido.aviso && <p className="mt-3 text-sm text-ink/80">{pedido.aviso}</p>}
             <ul className="mt-5 space-y-2 border-t border-sand pt-4 text-sm">
@@ -85,6 +85,11 @@ function PedidoView({ code, slug = '', transaction = '', capture = '', receipt =
               ))}
             </ul>
             <p className="mt-4 text-lg font-bold">Total {moneyFromCents(pedido.totalCentavos)}</p>
+            <p className="mt-1 text-muted">
+              Frete {pedido.freteCentavos ? moneyFromCents(pedido.freteCentavos) : 'grátis'}
+              {pedido.freteServico ? ` · ${[pedido.freteTransportadora, pedido.freteServico].filter(Boolean).join(' ')}` : ''}
+              {Number.isInteger(pedido.freteDias) ? ` · ${pedido.freteDias} dias úteis` : ''}
+            </p>
             {pedido.status === 'pendente' && (
               <p className="mt-3 text-sm text-ink/75">O pagamento ainda não consta como aprovado. Se você acabou de pagar, aguarde um instante e atualize esta página.</p>
             )}

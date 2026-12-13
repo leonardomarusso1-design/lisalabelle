@@ -2,6 +2,7 @@ import { getDb } from './db.js';
 
 const PRODUCT_SELECT = `
   id, slug, name, description, price_cents, option_order, option_values, active, category_id,
+  composition, care, color_swatches,
   categories ( name, slug ),
   product_variants ( id, attributes, stock, price_cents, active ),
   product_images ( id, url, alt, color, position )
@@ -49,6 +50,9 @@ export function toPublicProduct(row) {
     valores,
     variantes,
     imagens,
+    composicao: row.composition || '',
+    cuidados: row.care || '',
+    coresHex: row.color_swatches && typeof row.color_swatches === 'object' ? row.color_swatches : {},
   };
 }
 

@@ -66,6 +66,11 @@
 .hero-fade { animation: heroFade 700ms ease-out both; }
 @keyframes heroFade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
+.zoom-frame { overflow: hidden; cursor: zoom-in; }
+.zoom-frame img { transform-origin: var(--zoom-x, 50%) var(--zoom-y, 35%); }
+@media (hover: hover) and (pointer: fine) {
+  .zoom-frame:hover img { transform: scale(1.75); }
+}
 details > summary::-webkit-details-marker { display: none; }
 
 /* Movimento reduzido: mantém a faixa andando devagar, mas remove saltos/entradas abruptas.
@@ -76,4 +81,5 @@ details > summary::-webkit-details-marker { display: none; }
   .hero-fade { animation: none; }
   .marquee-track { animation-duration: 70s; }
   .btn-cta::after { transition: none; }
+  .zoom-frame:hover img { transform: none; }
 }

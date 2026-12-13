@@ -1,35 +1,41 @@
 import { Link } from 'react-router-dom';
-import { InstagramIcon, LockIcon } from './Icons';
+import { InstagramIcon, PixIcon } from './Icons';
+import { useProducts } from '../context/ProductsContext';
 import { useStore } from '../context/StoreContext';
+
+function Marca({ children, label }) {
+  return (
+    <span className="inline-flex h-8 items-center rounded border border-cream/30 px-2 text-xs font-semibold tracking-wide" aria-label={label}>
+      {children}
+    </span>
+  );
+}
 
 export default function Footer() {
   const store = useStore();
+  const { categorias } = useProducts();
   const wa = store.whatsapp ? `https://wa.me/${store.whatsapp}` : '';
+  const resumo = categorias.length
+    ? `${categorias.map((cat) => cat.nome).join(', ')}, com o que está em estoque.`
+    : 'Peças com o estoque publicado na loja.';
 
   return (
-    <footer className="mt-10 bg-ink text-cream md:mt-14">
-      <div className="border-b border-cream/15">
-        <div className="container-x flex flex-wrap items-center justify-center gap-3 py-5 text-sm text-cream/85 md:justify-between">
-          <span className="flex items-center gap-2 font-semibold"><LockIcon width={18} height={18} /> Pagamento seguro pela InfinitePay</span>
-          <span>Pix e cartão, no checkout da InfinitePay</span>
-        </div>
-      </div>
-
-      <div className="container-x grid gap-8 py-12 md:grid-cols-3">
-        <div>
+    <footer className="mt-16 bg-ink text-cream">
+      <div className="container-x grid gap-10 py-14 md:grid-cols-4">
+        <div className="md:col-span-1">
           <div className="flex items-center gap-3">
             <img src="/logo-lb.png" alt="" width="56" height="56" className="h-14 w-14" />
             <span className="font-serif text-2xl font-bold">Lisa La Belle</span>
           </div>
-          <p className="mt-3 max-w-sm text-cream/80">Short tactel masculino, com as cores e os tamanhos que estão em estoque.</p>
+          <p className="mt-4 max-w-xs text-cream/90">{resumo}</p>
           <div className="mt-5 flex flex-wrap gap-3">
             {wa && (
-              <a href={wa} target="_blank" rel="noreferrer" className="btn-cta border border-cta bg-transparent hover:bg-cream hover:text-ink">
+              <a href={wa} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center border border-cream/40 px-4 font-semibold">
                 WhatsApp
               </a>
             )}
             {store.instagram && (
-              <a href={store.instagram} target="_blank" rel="noreferrer" className="inline-flex min-h-[48px] items-center gap-2 border border-cream/30 px-4 text-cream hover:border-cream">
+              <a href={store.instagram} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 border border-cream/40 px-4 font-semibold">
                 <InstagramIcon /> Instagram
               </a>
             )}
@@ -37,22 +43,39 @@ export default function Footer() {
         </div>
 
         <div>
-          <p className="text-lg font-semibold">Loja</p>
-          <ul className="mt-3 space-y-2.5 text-sm text-cream/80">
-            <li><Link className="hover:text-cream" to="/produtos">Peças à venda</Link></li>
-            <li><Link className="hover:text-cream" to="/suporte">Ajuda</Link></li>
-            <li><Link className="hover:text-cream" to="/contato">Contato</Link></li>
+          <p className="font-semibold">Loja</p>
+          <ul className="mt-3 space-y-2">
+            <li><Link className="inline-flex min-h-11 items-center hover:underline" to="/produtos">Peças à venda</Link></li>
+            {categorias.map((cat) => (
+              <li key={cat.slug}><Link className="inline-flex min-h-11 items-center hover:underline" to={`/categoria/${cat.slug}`}>{cat.nome}</Link></li>
+            ))}
+            <li><Link className="inline-flex min-h-11 items-center hover:underline" to="/suporte">Ajuda</Link></li>
           </ul>
         </div>
 
         <div>
-          <p className="text-lg font-semibold">Políticas</p>
-          <ul className="mt-3 space-y-2.5 text-sm text-cream/80">
-            <li><Link className="hover:text-cream" to="/trocas">Trocas e devoluções</Link></li>
-            <li><Link className="hover:text-cream" to="/frete">Frete e prazo</Link></li>
-            <li><Link className="hover:text-cream" to="/privacidade">Privacidade</Link></li>
+          <p className="font-semibold">Institucional</p>
+          <ul className="mt-3 space-y-2">
+            <li><Link className="inline-flex min-h-11 items-center hover:underline" to="/contato">Contato</Link></li>
+            <li><Link className="inline-flex min-h-11 items-center hover:underline" to="/frete">Frete</Link></li>
+            <li><Link className="inline-flex min-h-11 items-center hover:underline" to="/trocas">Trocas</Link></li>
+            <li><Link className="inline-flex min-h-11 items-center hover:underline" to="/privacidade">Privacidade</Link></li>
           </ul>
-          <div className="mt-4 space-y-1 text-sm text-cream/70">
+        </div>
+
+        <div>
+          <p className="font-semibold">Pagamento</p>
+          <p className="mt-3 text-cream/90">Pix, Visa, Mastercard e Elo no checkout da InfinitePay.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Marca label="Pix"><PixIcon width={16} height={16} /> Pix</Marca>
+            <Marca label="Visa">VISA</Marca>
+            <Marca label="Mastercard">
+              <span className="mr-1 inline-block h-3 w-3 rounded-full bg-[#EB001B]" />
+              <span className="-ml-2 inline-block h-3 w-3 rounded-full bg-[#F79E1B]" />
+            </Marca>
+            <Marca label="Elo">elo</Marca>
+          </div>
+          <div className="mt-6 space-y-1 text-cream/90">
             {store.razaoSocial && <p>{store.razaoSocial}</p>}
             {store.cnpj && <p>CNPJ {store.cnpj}</p>}
             {store.endereco && <p>{store.endereco}</p>}
@@ -60,7 +83,7 @@ export default function Footer() {
           </div>
         </div>
       </div>
-      <div className="border-t border-cream/15 py-6 text-center text-sm text-cream/70">
+      <div className="border-t border-cream/15 py-6 text-center text-sm">
         © {new Date().getFullYear()} Lisa La Belle
       </div>
     </footer>

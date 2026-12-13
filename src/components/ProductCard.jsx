@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import ProductImage from './ProductImage';
 import Reveal from './Reveal';
+import { colorHex } from '../lib/colors';
 import { moneyFromCents } from '../lib/format';
-import { totalStock } from '../lib/variants';
+import { photosFor, totalStock } from '../lib/variants';
 
 export function ProductCardSkeleton() {
   return (
@@ -15,22 +16,64 @@ export function ProductCardSkeleton() {
 }
 
 export default function ProductCard({ product, index = 0 }) {
-  const out = totalStock(product) === 0;
+  const cores = product.valores?.Cor || [];
+  const [cor, setCor] = useState('');
+  const fotos = photosFor(product.imagens, cor ? { Cor: cor } : {});
+  const capa = fotos[0];
+  const segunda = fotos[1];
+  const esgotado = totalStock(product) === 0;
+
   return (
     <Reveal delay={(index % 4) * 60}>
-      <Link to={`/produto/${product.slug}`} className="group block">
-        <div className="relative aspect-[4/5] overflow-hidden bg-sand transition-shadow duration-300 group-hover:shadow-lg">
-          <div className={`h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.04] ${out ? 'opacity-60' : ''}`}>
-            <ProductImage product={product} />
+      <article className="group">
+        <Link to={`/produto/${product.slug}`} className="block">
+          <div className="relative aspect-[4/5] overflow-hidden bg-sand">
+            {capa && (
+              <img
+                src={capa.url}
+                alt={capa.alt || product.nome}
+                className={`h-full w-full object-cover transition-opacity duration-300 ${segunda ? 'group-hover:opacity-0' : ''} ${esgotado ? 'opacity-60' : ''}`}
+                loading={index < 2 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+            )}
+            {segunda && (
+              <img
+                src={segunda.url}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                loading="lazy"
+                decoding="async"
+              />
+            )}
+            {!capa && <span className="flex h-full items-center justify-center px-3 text-center text-sm font-semibold">Foto em breve</span>}
+            {esgotado && <span className="absolute left-2 top-2 bg-ink px-3 py-1 text-sm font-semibold text-cream">Esgotado</span>}
           </div>
-          {out && <span className="absolute left-2 top-2 bg-ink px-3 py-1 font-semibold text-cream">Esgotado</span>}
-          <span className="pointer-events-none absolute inset-x-3 bottom-3 translate-y-1 bg-cream py-2 text-center font-semibold opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-            Ver peça
-          </span>
-        </div>
-        <h3 className="mt-3 font-sans text-base font-semibold leading-snug line-clamp-2">{product.nome}</h3>
-        <p className="mt-1 font-semibold">{moneyFromCents(product.precoCentavos)}</p>
-      </Link>
+          {product.categoria && <p className="mt-3 text-sm font-semibold uppercase tracking-wide text-muted">{product.categoria}</p>}
+          <h3 className="mt-1 font-semibold leading-snug line-clamp-2">{product.nome}</h3>
+          <p className="mt-1 font-semibold">{moneyFromCents(product.precoCentavos)}</p>
+          <p className="mt-1 text-sm text-muted">Parcele no cartão no checkout da InfinitePay.</p>
+        </Link>
+        {cores.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Cores">
+            {cores.map((nome) => {
+              const ativo = cor === nome;
+              return (
+                <button
+                  key={nome}
+                  type="button"
+                  aria-pressed={ativo}
+                  aria-label={nome}
+                  title={nome}
+                  onClick={() => setCor(ativo ? '' : nome)}
+                  className={`h-11 w-11 rounded-full border border-ink/30 ${ativo ? 'ring-2 ring-cta ring-offset-2' : ''}`}
+                  style={{ backgroundColor: colorHex(nome, product.coresHex) }}
+                />
+              );
+            })}
+          </div>
+        )}
+      </article>
     </Reveal>
   );
 }

@@ -6,7 +6,7 @@ export default function WhatsAppButton() {
   const url = `https://wa.me/${whatsapp}?text=${encodeURIComponent('Olá! Estava na Lisa La Belle e quero tirar uma dúvida.')}`;
 
   return (
-    <aside aria-label="WhatsApp da loja" className="fixed bottom-6 right-5 z-40 flex items-center gap-2">
+    <aside aria-label="WhatsApp da loja" className="fixed bottom-24 right-4 z-40 flex items-center gap-2 md:bottom-6 md:right-5">
       <span className="hidden rounded-full border border-sand bg-cream px-3 py-1.5 text-xs font-semibold text-ink shadow-md md:inline-block">
         Fale no WhatsApp
       </span>

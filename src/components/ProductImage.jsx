@@ -5,7 +5,7 @@ function Placeholder({ nome, cor }) {
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-sand px-4 text-center" role="img" aria-label={label}>
       <span className="font-semibold text-ink/80">Foto em breve</span>
-      {cor ? <span className="text-sm text-ink/70">{cor}</span> : null}
+      {cor ? <span className="text-sm text-muted">{cor}</span> : null}
     </div>
   );
 }
@@ -18,8 +18,10 @@ export default function ProductImage({ product, color, view = 0, priority = fals
   return (
     <img
       src={photo.url}
-      alt={photo.alt || `${product.nome}${color ? ` — ${color}` : ''}`}
+      alt={photo.alt || `${product.nome}${color ? `, cor ${color}` : ''}`}
       className="h-full w-full object-cover object-[50%_20%]"
+      fetchPriority={priority ? 'high' : 'auto'}
+      decoding="async"
       loading={priority ? 'eager' : 'lazy'}
     />
   );

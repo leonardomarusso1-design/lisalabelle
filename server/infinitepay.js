@@ -11,7 +11,9 @@ export function buildLinkBody({ handle, order, siteUrl, customer, address, apiKe
     description: describeLine(item).slice(0, 180),
   }));
   if (order.freight_cents > 0) {
-    items.push({ quantity: 1, price: order.freight_cents, description: 'Frete' });
+    const servico = String(order.freight_service || '').trim();
+    const description = servico ? `Frete - ${servico}` : 'Frete';
+    items.push({ quantity: 1, price: order.freight_cents, description: description.slice(0, 180) });
   }
   const body = {
     handle,

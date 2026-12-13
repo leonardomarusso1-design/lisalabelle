@@ -17,7 +17,7 @@ export const FAQ = [
   },
   {
     pergunta: 'Qual é o prazo e o valor do frete?',
-    resposta: 'Eles aparecem na página de frete e no checkout quando a loja publica esses dados. Enquanto isso, o pagamento é somente dos produtos.',
+    resposta: 'Informe o CEP na peça ou no checkout. O valor e o prazo vêm da cotação com Correios e outras transportadoras. Se a cotação não responder, a loja pode aplicar um frete que ela publicou. Sem uma opção de envio, o pagamento não abre.',
   },
   {
     pergunta: 'Posso trocar ou desistir da compra?',

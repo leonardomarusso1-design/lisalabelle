@@ -5,7 +5,7 @@ import Seo from '../components/Seo';
 import TrustBar from '../components/TrustBar';
 import { CloseIcon, FilterIcon } from '../components/Icons';
 import { useProducts } from '../context/ProductsContext';
-import { catSlug, price } from '../lib/format';
+import { price } from '../lib/format';
 import NotFound from './NotFound';
 
 const RANGES = [
@@ -28,7 +28,7 @@ function Filters({ categorias, slug, range, setRange, onNavigate }) {
         <h2 className="font-sans text-lg font-semibold">Categoria</h2>
         <ul className="mt-2">
           {cat('/produtos', 'Todas', !slug)}
-          {categorias.map((c) => cat(`/categoria/${catSlug(c)}`, c, slug === catSlug(c)))}
+          {categorias.map((c) => cat(`/categoria/${c.slug}`, c.nome, slug === c.slug))}
         </ul>
       </div>
       <fieldset>
@@ -52,12 +52,12 @@ export default function Catalog() {
   const [range, setRange] = useState('all');
   const [sheet, setSheet] = useState(false);
 
-  const catName = slug ? categorias.find((c) => catSlug(c) === slug) : null;
+  const catAtual = slug ? categorias.find((c) => c.slug === slug) : null;
   const r = RANGES.find((x) => x.id === range);
 
   const list = useMemo(
-    () => products.filter((p) => (!catName || p.categoria === catName) && price(p) >= r.min && price(p) < r.max),
-    [products, catName, r],
+    () => products.filter((p) => (!catAtual || p.categoriaSlug === catAtual.slug) && price(p) >= r.min && price(p) < r.max),
+    [products, catAtual, r],
   );
 
   useEffect(() => {
@@ -65,14 +65,14 @@ export default function Catalog() {
     return () => { document.body.style.overflow = ''; };
   }, [sheet]);
 
-  if (slug && status === 'ready' && !catName) return <NotFound message="Categoria não encontrada." />;
+  if (slug && status === 'ready' && !catAtual) return <NotFound message="Categoria não encontrada." />;
 
   const filters = <Filters categorias={categorias} slug={slug} range={range} setRange={setRange} onNavigate={() => setSheet(false)} />;
 
-  const titulo = catName || 'Peças à venda';
-  const descricao = catName
-    ? `${catName} à venda na Lisa La Belle, com estoque por variação.`
-    : 'Peças à venda na Lisa La Belle. O catálogo mostra só o que está em estoque.';
+  const titulo = catAtual?.nome || 'Peças à venda';
+  const descricao = catAtual
+    ? `${catAtual.nome} à venda na Lisa La Belle, com estoque por variação.`
+    : 'Peças à venda na Lisa La Belle. O catálogo mostra só o que está publicado.';
 
   return (
     <>
@@ -80,8 +80,8 @@ export default function Catalog() {
       <div className="container-x py-6 md:py-10">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl md:text-4xl">{catName || 'Peças à venda'}</h1>
-          <p className="mt-1 text-ink/70">{status === 'ready' ? `${list.length} ${list.length === 1 ? 'peça' : 'peças'}` : 'Carregando…'}</p>
+          <h1 className="text-3xl md:text-4xl">{catAtual?.nome || 'Peças à venda'}</h1>
+          <p className="mt-1 text-muted">{status === 'ready' ? `${list.length} ${list.length === 1 ? 'peça' : 'peças'}` : 'Carregando…'}</p>
         </div>
         <button onClick={() => setSheet(true)} className="btn-ghost lg:hidden"><FilterIcon width={20} height={20} /> Filtrar</button>
       </div>

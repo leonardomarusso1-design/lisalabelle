@@ -26,6 +26,13 @@ export async function loadSettings() {
     if (Number.isInteger(n) && n >= 0) freteCentavos = n;
   }
 
+  const gratisRaw = String(fromDb.free_shipping_min_cents ?? '').trim();
+  let freteGratisAPartirCentavos = null;
+  if (gratisRaw !== '') {
+    const n = Number(gratisRaw);
+    if (Number.isInteger(n) && n >= 0) freteGratisAPartirCentavos = n;
+  }
+
   const whatsapp = phoneE164BR(pick(fromDb, 'whatsapp', 'STORE_WHATSAPP')).replace('+', '');
 
   return {
@@ -38,6 +45,18 @@ export async function loadSettings() {
     email: pick(fromDb, 'email', 'STORE_EMAIL'),
     prazoEnvio: pick(fromDb, 'prazo_envio', 'STORE_SHIPPING_DAYS'),
     freteCentavos,
+    freteGratisAPartirCentavos,
+    cepOrigem: String(fromDb.cep_origem || '').replace(/\D/g, ''),
+    remetenteNome: String(fromDb.remetente_nome || '').trim(),
+    remetenteTelefone: String(fromDb.remetente_telefone || '').trim(),
+    remetenteEmail: String(fromDb.remetente_email || '').trim(),
+    remetenteDocumento: String(fromDb.remetente_documento || '').trim(),
+    remetenteEndereco: String(fromDb.remetente_endereco || '').trim(),
+    remetenteNumero: String(fromDb.remetente_numero || '').trim(),
+    remetenteComplemento: String(fromDb.remetente_complemento || '').trim(),
+    remetenteBairro: String(fromDb.remetente_bairro || '').trim(),
+    remetenteCidade: String(fromDb.remetente_cidade || '').trim(),
+    remetenteUf: String(fromDb.remetente_uf || '').trim(),
     mercadoLivreUrl: safeHttpUrl(pick(fromDb, 'mercado_livre_url', 'MERCADO_LIVRE_URL')),
     pagamentoConfigurado: paymentConfigured(),
     siteUrl: safeOrigin(process.env.SITE_URL),
@@ -55,6 +74,7 @@ export function toPublicSettings(settings) {
     email: settings.email,
     prazoEnvio: settings.prazoEnvio,
     freteCentavos: settings.freteCentavos,
+    freteGratisAPartirCentavos: settings.freteGratisAPartirCentavos,
     mercadoLivreUrl: settings.mercadoLivreUrl,
     pagamentoConfigurado: settings.pagamentoConfigurado,
     siteUrl: settings.siteUrl,

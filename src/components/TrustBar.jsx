@@ -1,25 +1,24 @@
-import { LockIcon, PixIcon, CardIcon, TruckIcon, RefreshIcon } from './Icons';
+import { LockIcon, PixIcon, TruckIcon, RefreshIcon } from './Icons';
 
 const ITENS = [
-  { Icon: LockIcon, titulo: 'Pagamento seguro', texto: 'Checkout da InfinitePay' },
-  { Icon: PixIcon, titulo: 'Pix', texto: 'Na página de pagamento' },
-  { Icon: CardIcon, titulo: 'Cartão', texto: 'Na página de pagamento' },
-  { Icon: TruckIcon, titulo: 'Entrega', texto: 'Prazo e valor na página de frete' },
-  { Icon: RefreshIcon, titulo: 'Desistência', texto: '7 dias após o recebimento' },
+  { Icon: PixIcon, titulo: 'Pix e cartão', texto: 'No checkout da InfinitePay' },
+  { Icon: LockIcon, titulo: 'Compra segura', texto: 'A loja não guarda o cartão' },
+  { Icon: RefreshIcon, titulo: 'Troca em até 7 dias', texto: 'Pelo Código de Defesa do Consumidor' },
+  { Icon: TruckIcon, titulo: 'Envio para todo o Brasil', texto: 'Frete calculado pelo CEP' },
 ];
 
 export default function TrustBar({ className = '' }) {
   return (
-    <section aria-label="Pagamento e entrega" className={`border-y border-sand bg-cream ${className}`}>
-      <div className="container-x grid grid-cols-2 gap-x-4 gap-y-5 py-6 sm:grid-cols-3 md:py-8 lg:grid-cols-5">
+    <section aria-label="Pagamento e entrega" className={`border-y border-sand bg-white ${className}`}>
+      <div className="container-x grid grid-cols-1 gap-5 py-8 sm:grid-cols-2 lg:grid-cols-4">
         {ITENS.map(({ Icon, titulo, texto }) => (
           <div key={titulo} className="flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-sand bg-white text-cta">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-sand text-cta">
               <Icon width={22} height={22} />
             </span>
-            <span className="min-w-0">
+            <span>
               <span className="block font-semibold leading-tight">{titulo}</span>
-              <span className="block text-ink/70 leading-tight">{texto}</span>
+              <span className="block text-muted">{texto}</span>
             </span>
           </div>
         ))}

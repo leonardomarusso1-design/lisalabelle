@@ -8,6 +8,7 @@ import { getDb } from './db.js';
 import {
   adminCatalog, adminOrders, removeCategory, removeProduct, saveProduct, saveSettings, uploadImage,
 } from './admin.js';
+import { publicOption, quoteFreight, sendOrderToCart } from './shipping.js';
 
 function dbOrFail() {
   if (!isDbConfigured()) {
@@ -62,6 +63,17 @@ export async function handleRequest(req, res) {
     if (path === '/api/checkout' && method === 'POST') {
       dbOrFail();
       send(res, 200, await createCheckout(await readJson(req)));
+      return;
+    }
+
+    if (path === '/api/frete' && method === 'POST') {
+      dbOrFail();
+      const quote = await quoteFreight(await readJson(req));
+      send(res, 200, {
+        opcoes: quote.opcoes.map(publicOption),
+        aviso: quote.aviso,
+        erro: quote.erro,
+      });
       return;
     }
 
@@ -196,6 +208,11 @@ async function handleAdmin(req, res, path, method) {
   if (shipMatch && method === 'POST') {
     await orderAction(shipMatch[1], shipMatch[2]);
     send(res, 200, { ok: true });
+    return;
+  }
+  const cartMatch = path.match(/^\/api\/admin\/pedidos\/([A-Za-z0-9-]+)\/melhor-envio$/);
+  if (cartMatch && method === 'POST') {
+    send(res, 200, await sendOrderToCart(cartMatch[1]));
     return;
   }
   if (path === '/api/admin/configuracoes' && method === 'GET') {

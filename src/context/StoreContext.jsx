@@ -11,6 +11,7 @@ const EMPTY = {
   email: '',
   prazoEnvio: '',
   freteCentavos: null,
+  freteGratisAPartirCentavos: null,
   mercadoLivreUrl: '',
   pagamentoConfigurado: false,
   siteUrl: '',

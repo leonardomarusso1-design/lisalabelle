@@ -10,6 +10,25 @@ import { parseReaisToCents } from './money.js';
 import { decidePaymentAction, describeLine } from './payment.js';
 import { prepareApiRequest } from './request-url.js';
 import { handleRequest } from './router.js';
+import {
+  applyFreeShipping,
+  buildCartBody,
+  CALC_URL,
+  CART_URL,
+  categoryKind,
+  computeQuote,
+  documentFields,
+  fallbackQuote,
+  formatMeError,
+  packageFor,
+  parseQuotes,
+  pickOption,
+  planCartCalls,
+  reaisStringToCents,
+  resolveSender,
+  senderProblems,
+  userAgent,
+} from './shipping.js';
 
 const saved = {};
 const keys = [
@@ -155,11 +174,13 @@ test('rotas com mais de um segmento chegam na mesma função', async () => {
     ['GET', 'pedidos/LLB-1', 503],
     ['POST', 'pedidos/confirmar', 503],
     ['POST', 'checkout', 503],
+    ['POST', 'frete', 503],
     ['GET', 'admin/pedidos', 503],
     ['POST', 'admin/upload', 503],
     ['PUT', 'admin/configuracoes', 503],
     ['DELETE', 'admin/produtos/3', 503],
     ['POST', 'admin/pedidos/LLB-1/enviado', 503],
+    ['POST', 'admin/pedidos/LLB-1/melhor-envio', 503],
   ];
   for (const [method, suffix, status] of casos) {
     const viaQuery = await invoke(method, `/api?__path=${encodeURIComponent(suffix)}`, {});
@@ -224,15 +245,169 @@ test('ViaCEP preenche rua, bairro, cidade e UF sem apagar o que o cliente já di
   assert.equal(parcial.city, 'Campinas');
 });
 
+test('a foto principal do verde no schema é a verde-2', () => {
+  const { sql } = variantsFromSeed();
+  assert.match(sql, /verde-2\.webp', 'Short tactel masculino verde', 'Verde', 0/);
+  assert.match(sql, /verde\.webp', 'Short tactel masculino verde, foto alternativa', 'Verde', 2/);
+});
+
+test('cotação do Melhor Envio ignora erro e não usa preço do cliente', async () => {
+  assert.equal(reaisStringToCents('19.90'), 1990);
+  assert.equal(reaisStringToCents('19.9'), 1990);
+  const parsed = parseQuotes([
+    {
+      id: 1,
+      name: 'PAC',
+      price: '40.00',
+      custom_price: '19.90',
+      delivery_time: 5,
+      company: { name: 'Correios' },
+      packages: [{ dimensions: { height: 4, width: 25, length: 30 }, weight: '0.30' }],
+    },
+    { id: 2, name: 'SEDEX', error: 'dimensões' },
+  ]);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].precoCentavos, 1990);
+  assert.equal(parsed[0].serviceId, 1);
+  assert.equal(parsed[0].pacotes[0].weight, 0.3);
+
+  const quoted = await computeQuote({
+    lines: [{ id: '1', quantity: 1, unitCents: 3190, box: packageFor({}, 'Shorts', 'shorts') }],
+    subtotalCents: 3190,
+    cep: '01001000',
+    settings: { cepOrigem: '01310100', freteCentavos: 1, freteGratisAPartirCentavos: null },
+    token: 'tok',
+    originCep: '01310100',
+    email: 'loja@example.com',
+    fetchImpl: async (url) => {
+      assert.equal(url, CALC_URL);
+      return {
+        ok: true,
+        json: async () => [{
+          id: 2,
+          name: 'SEDEX',
+          price: '30.00',
+          custom_price: '28.50',
+          custom_delivery_time: 2,
+          company: { name: 'Correios' },
+          packages: [{ height: 4, width: 25, length: 30, weight: 0.3 }],
+        }],
+      };
+    },
+  });
+  assert.equal(quoted.opcoes[0].precoCentavos, 2850);
+  assert.equal(pickOption(quoted.opcoes, '2').servico, 'SEDEX');
+  assert.equal(pickOption(quoted.opcoes, '99'), null);
+});
+
+test('frete grátis zera o preço e mantém o serviço, e a falha cai no valor da loja', async () => {
+  const base = [{ id: '3', serviceId: 3, transportadora: 'Jadlog', servico: '.Package', precoCentavos: 2200, prazoDias: 4, pacotes: [], gratis: false }];
+  const gratis = applyFreeShipping(base, 3190, 3000);
+  assert.equal(gratis[0].precoCentavos, 0);
+  assert.equal(gratis[0].serviceId, 3);
+  assert.equal(applyFreeShipping(base, 1000, 3000)[0].precoCentavos, 2200);
+
+  const falha = await computeQuote({
+    lines: [{ id: '1', quantity: 1, unitCents: 3190, box: packageFor({}, 'Shorts', 'shorts') }],
+    subtotalCents: 3190,
+    cep: '01001000',
+    settings: { freteCentavos: 1500, freteGratisAPartirCentavos: null },
+    token: '',
+    originCep: '',
+    fetchImpl: async () => { throw new Error('não devia chamar'); },
+  });
+  assert.equal(falha.opcoes[0].id, 'fixo');
+  assert.equal(falha.opcoes[0].precoCentavos, 1500);
+  assert.equal(falha.opcoes[0].serviceId, null);
+
+  const semNada = fallbackQuote({ subtotalCents: 3190, freeMinCents: null, fixedCents: null });
+  assert.equal(semNada.opcoes.length, 0);
+  assert.match(semNada.erro, /opção de envio/);
+});
+
+test('medidas padrão por categoria e carrinho sem compra de etiqueta', () => {
+  assert.equal(categoryKind('Jóias', 'joias'), 'joias');
+  assert.deepEqual(packageFor({}, 'Shorts', 'shorts'), { weight: 0.3, height: 4, width: 25, length: 30 });
+  assert.deepEqual(packageFor({}, 'Camisolas', 'camisolas'), { weight: 0.3, height: 4, width: 25, length: 30 });
+  assert.deepEqual(packageFor({}, 'Bijuterias', 'bijuterias'), { weight: 0.1, height: 2, width: 11, length: 16 });
+  assert.equal(packageFor({ weight_kg: '0.5', height_cm: 5, width_cm: 20, length_cm: 21 }, 'Shorts', 'shorts').weight, 0.5);
+
+  const body = buildCartBody({
+    serviceId: 1,
+    from: { name: 'Loja', postal_code: '01310100' },
+    to: { name: 'Ana', postal_code: '01001000' },
+    products: [{ name: 'Short', quantity: '1', unitary_value: '31.90' }],
+    volumes: [{ height: 4, width: 25, length: 30, weight: 0.3 }],
+    insuranceCents: 3190,
+    orderCode: 'LLB-1',
+    siteUrl: 'https://lisalabelle.vercel.app',
+  });
+  assert.equal(body.service, 1);
+  assert.equal(body.options.non_commercial, true);
+  assert.equal(body.options.insurance_value, 31.9);
+  assert.equal(Object.hasOwn(body.options, 'invoice'), false);
+  assert.equal(/checkout|purchase|generate|imprimir|print/.test(JSON.stringify(body)), false);
+  assert.equal(CART_URL, 'https://melhorenvio.com.br/api/v2/me/cart');
+  assert.equal(/checkout|purchase|generate|print/.test(CALC_URL + CART_URL), false);
+
+  const calls = planCartCalls({
+    carrier: 'Correios',
+    serviceId: 1,
+    packages: [
+      { height: 4, width: 25, length: 30, weight: 0.3 },
+      { height: 4, width: 25, length: 30, weight: 0.3 },
+    ],
+    products: [{ name: 'Short', quantity: '2', unitary_value: '31.90' }],
+    subtotalCents: 6380,
+    from: { name: 'Loja' },
+    to: { name: 'Ana' },
+    orderCode: 'LLB-1',
+    siteUrl: '',
+  });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].volumes.length, 1);
+  assert.equal(calls[1].volumes.length, 1);
+  assert.equal(calls[0].options.non_commercial, true);
+
+  assert.deepEqual(documentFields('16571478358'), { document: '16571478358' });
+  assert.deepEqual(documentFields('89.794.131/0001-00'), { company_document: '89794131000100' });
+  assert.deepEqual(documentFields(''), {});
+  assert.equal(userAgent(''), 'Lisa La Belle (loja@lisalabelle.vercel.app)');
+  assert.equal(userAgent('loja@example.com'), 'Lisa La Belle (loja@example.com)');
+  const sender = resolveSender({ remetenteNome: 'Lisa' }, { MELHOR_ENVIO_ORIGIN_CEP: '01310100', STORE_EMAIL: 'loja@example.com' });
+  assert.equal(sender.postalCode, '01310100');
+  assert.match(senderProblems(sender).join(','), /telefone/);
+  assert.match(formatMeError({ errors: { 'from.document': ['CPF obrigatório'] } }, 422), /from\.document/);
+});
+
 test('sem banco e sem senha a loja não inventa catálogo nem acesso', async () => {
   const loja = await call('GET', '/api/loja');
   assert.equal(loja.status, 200);
   assert.equal(loja.json.pagamentoConfigurado, false);
   assert.equal(loja.json.whatsapp, '');
+  assert.equal(loja.json.freteGratisAPartirCentavos, null);
   const produtos = await call('GET', '/api/produtos');
   assert.equal(produtos.status, 503);
   const login = await call('POST', '/api/admin/login', { email: 'a@b.c', password: 'x' });
   assert.equal(login.status, 503);
+});
+
+test('frete entra no link da InfinitePay com o nome do serviço', () => {
+  const body = buildLinkBody({
+    handle: 'loja',
+    siteUrl: 'https://lisalabelle.vercel.app',
+    apiKey: false,
+    customer: { name: 'Ana', email: 'ana@example.com', phone_number: '+5511999999999' },
+    address: { cep: '01001000', street: 'Rua A', number: '1', neighborhood: 'Centro', city: 'São Paulo', state: 'SP', complement: '' },
+    order: {
+      code: 'LLB-TESTE',
+      freight_cents: 1990,
+      freight_service: 'PAC',
+      items: [{ name: 'Short', attributes: { Cor: 'Azul' }, option_order: ['Cor'], quantity: 1, price: 3190 }],
+    },
+  });
+  assert.equal(body.items[1].description, 'Frete - PAC');
+  assert.equal(body.items[1].price, 1990);
 });
 
 function call(method, path, body) {

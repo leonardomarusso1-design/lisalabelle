@@ -48,7 +48,7 @@ export default function CartDrawer() {
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <p className="line-clamp-2 text-sm font-semibold">{it.nome}</p>
-                    <p className="mt-0.5 text-xs text-ink/70">{it.detalhe}</p>
+                    <p className="mt-0.5 text-sm text-muted">{it.detalhe}</p>
                     <div className="mt-auto flex items-center justify-between pt-2">
                       <div className="flex items-center border border-sand bg-white">
                         <button className="flex h-10 w-10 items-center justify-center" aria-label="Diminuir quantidade" onClick={() => (it.qty > 1 ? setQty(it.key, it.qty - 1) : remove(it.key))}>
@@ -61,7 +61,7 @@ export default function CartDrawer() {
                       </div>
                       <p className="text-sm font-bold">{moneyFromCents(Math.round(it.preco * 100) * it.qty)}</p>
                     </div>
-                    <button onClick={() => remove(it.key)} className="mt-1 self-start text-xs text-ink/60 underline">Remover</button>
+                    <button onClick={() => remove(it.key)} className="mt-1 self-start text-sm text-muted underline">Remover</button>
                   </div>
                 </li>
               ))}
@@ -71,7 +71,7 @@ export default function CartDrawer() {
                 <span>Produtos</span>
                 <span className="text-xl text-cta">{moneyFromCents(total)}</span>
               </div>
-              <p className="mt-1 text-xs text-ink/60">O frete, se a loja tiver publicado um valor, entra na próxima etapa.</p>
+              <p className="mt-1 text-xs text-muted">O frete é calculado pelo CEP na finalização da compra.</p>
               <Link to="/checkout" onClick={() => setOpen(false)} className="btn-cta mt-4 w-full">Finalizar compra</Link>
             </div>
           </>
