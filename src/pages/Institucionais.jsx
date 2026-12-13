@@ -1,0 +1,98 @@
+import { Link } from 'react-router-dom';
+import Seo from '../components/Seo';
+import { useStore } from '../context/StoreContext';
+import { moneyFromCents } from '../lib/format';
+
+function Pagina({ titulo, description, children }) {
+  return (
+    <>
+      <Seo title={titulo} description={description} />
+      <article className="container-x max-w-3xl py-10 md:py-14">
+        <nav aria-label="Trilha" className="mb-5 text-sm text-ink/70">
+          <Link to="/" className="hover:text-cta">Início</Link> <span aria-hidden="true">/</span> {titulo}
+        </nav>
+        <h1 className="font-serif text-3xl md:text-4xl">{titulo}</h1>
+        <div className="mt-6 space-y-4 text-ink/85 leading-relaxed">{children}</div>
+      </article>
+    </>
+  );
+}
+
+export function Trocas() {
+  const store = useStore();
+  return (
+    <Pagina
+      titulo="Trocas e devoluções"
+      description="Prazo de desistência de 7 dias depois do recebimento, conforme o Código de Defesa do Consumidor."
+    >
+      <p>Em compra feita pela internet, você pode desistir em até 7 dias corridos depois de receber o produto. Esse prazo é o direito de arrependimento do Código de Defesa do Consumidor (art. 49).</p>
+      <p>A peça precisa estar sem uso, com a etiqueta e em condição de ser vendida de novo. Avise a loja dentro do prazo. O estorno é feito pelo mesmo meio de pagamento, no app da InfinitePay, depois que a loja recebe a peça.</p>
+      <p>O endereço para postagem {store.endereco ? `é ${store.endereco}.` : 'ainda não foi publicado. Ele é informado no atendimento, quando você pede a desistência.'}</p>
+      <p>A loja não promete frete de troca gratuito. O custo da postagem de volta é combinado no atendimento, salvo quando a lei exigir o contrário.</p>
+      <p><Link to="/contato" className="font-semibold text-cta underline">Falar com a loja</Link></p>
+    </Pagina>
+  );
+}
+
+export function Frete() {
+  const store = useStore();
+  return (
+    <Pagina
+      titulo="Frete e prazo"
+      description="Valor e prazo de envio publicados pela Lisa La Belle."
+    >
+      {store.prazoEnvio ? <p>Prazo informado pela loja: {store.prazoEnvio}.</p> : <p>O prazo de envio ainda não foi publicado.</p>}
+      {store.freteCentavos == null && <p>O valor do frete ainda não foi publicado. Enquanto isso, o pagamento no site é somente dos produtos.</p>}
+      {store.freteCentavos === 0 && <p>A loja publicou frete grátis para os pedidos deste site.</p>}
+      {store.freteCentavos > 0 && <p>Frete publicado: {moneyFromCents(store.freteCentavos)}. Esse valor entra no total pago na InfinitePay.</p>}
+      <p>O rastreio, quando existir, é enviado pelo canal de contato da loja depois do despacho.</p>
+    </Pagina>
+  );
+}
+
+export function Privacidade() {
+  const store = useStore();
+  return (
+    <Pagina
+      titulo="Privacidade"
+      description="Quais dados a Lisa La Belle pede para entregar o pedido e como o pagamento é feito."
+    >
+      <p>Para entregar o pedido, pedimos nome, e-mail, celular e endereço. Esses dados também são enviados à InfinitePay para preencher o checkout. O pagamento acontece no site da InfinitePay. Esta loja não recebe nem guarda o número do cartão.</p>
+      <p>A sacola fica salva neste navegador. O acesso do lojista usa um cookie seguro, que o visitante não recebe.</p>
+      <p>O site é publicado na Vercel e os pedidos ficam no banco Supabase da loja. Não vendemos esses dados.</p>
+      {store.email
+        ? <p>Para pedir uma correção ou a exclusão dos seus dados de pedido, escreva para {store.email}.</p>
+        : <p>O e-mail para pedidos sobre os seus dados ainda não foi publicado. Use o contato da loja quando ele estiver disponível.</p>}
+      {(store.razaoSocial || store.cnpj) && (
+        <p>{[store.razaoSocial, store.cnpj && `CNPJ ${store.cnpj}`].filter(Boolean).join(' · ')}</p>
+      )}
+    </Pagina>
+  );
+}
+
+export function Contato() {
+  const store = useStore();
+  const canais = [
+    store.whatsapp && { rotulo: 'WhatsApp', href: `https://wa.me/${store.whatsapp}` },
+    store.email && { rotulo: store.email, href: `mailto:${store.email}` },
+    store.instagram && { rotulo: 'Instagram', href: store.instagram },
+  ].filter(Boolean);
+
+  return (
+    <Pagina
+      titulo="Contato"
+      description="Canais publicados pela Lisa La Belle para dúvidas sobre pedido, troca e entrega."
+    >
+      {store.endereco && <p>Endereço: {store.endereco}</p>}
+      {store.cnpj && <p>CNPJ: {store.cnpj}</p>}
+      {canais.length === 0 && <p>Nenhum canal de contato foi publicado ainda.</p>}
+      <ul className="space-y-3">
+        {canais.map((canal) => (
+          <li key={canal.href}>
+            <a href={canal.href} target="_blank" rel="noreferrer" className="font-semibold text-cta underline">{canal.rotulo}</a>
+          </li>
+        ))}
+      </ul>
+    </Pagina>
+  );
+}

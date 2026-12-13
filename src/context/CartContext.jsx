@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useState } from 'react';
 
-const KEY = 'lisa-la-belle:sacola:v1';
+const KEY = 'lisa-la-belle:sacola:v2';
 const Ctx = createContext(null);
 export const useCart = () => useContext(Ctx);
 

@@ -1,5 +1,8 @@
 // Só serve para desenhar swatches e placeholders. As cores do catálogo vêm de produtos.json.
 const HEX = {
+  Azul: '#2750B8',
+  Cinza: '#6E7278',
+  Verde: '#2F9E4F',
   'Azul Bebe': '#A9CCE8',
   'Azul Marinho': '#1F2D4D',
   'Azul Royal': '#2750B8',

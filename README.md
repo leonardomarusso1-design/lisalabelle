@@ -1,44 +1,49 @@
-# Lisa La Belle — vitrine/ecommerce
+# Lisa La Belle
 
-React + Vite + Tailwind CSS (v3). Frontend estático, sem backend. Sacola salva em `localStorage`.
+Loja do short tactel. O catálogo, o estoque e os pedidos ficam no Supabase. O pagamento é o checkout da InfinitePay. O painel fica em `/painel` e não aparece no menu.
 
-## Rodar
+O preço do short no banco é **R$ 31,90** (3190 centavos), o valor que a peça já tinha no site.
+
+## O que o Leonardo configura
+
+Crie um projeto novo no Supabase (não use os projetos de outros sistemas). No SQL Editor, rode o arquivo `supabase/schema.sql` uma vez. Ele cria as tabelas, liga a segurança e cadastra só o short, com as 14 variações e o estoque de 13/12/2026.
+
+No Storage, confira o bucket `produtos` público. O script tenta criá-lo. As fotos iniciais do short já estão no site (`public/fotos/short/`). Fotos novas sobem pelo painel.
+
+Na Vercel, em Settings → Environment Variables, para Production e Preview:
+
+| Variável | Onde pegar |
+| --- | --- |
+| `SUPABASE_URL` | Supabase → Project Settings → API → Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | mesma tela, chave `service_role`. Só no servidor. Nunca no site. |
+| `ADMIN_EMAIL` | o e-mail que você escolher para entrar no painel |
+| `ADMIN_PASSWORD` | a senha que você escolher. Não fica no código. |
+| `ADMIN_SESSION_SECRET` | uma frase longa aleatória, diferente da senha |
+| `INFINITEPAY_HANDLE` | App ou Conta Web da InfinitePay: a InfiniteTag, sem o `$` |
+| `INFINITEPAY_API_KEY` | Checkout → ligar o checkout integrado → criar API Key. Começa com `inchk_` e só aparece uma vez. Recomendada para o link aceitar um pagamento só. |
+| `SITE_URL` | `https://lisalabelle.vercel.app` em produção, sem barra no fim. No preview, use a URL daquele preview. |
+
+Opcionais, se quiser publicar antes de preencher o painel: `STORE_WHATSAPP` (só números, com 55), `STORE_EMAIL`, `STORE_CNPJ`, `STORE_LEGAL_NAME`, `STORE_ADDRESS`, `STORE_SHIPPING_DAYS`, `STORE_FREIGHT_CENTS` (centavos; `0` é frete grátis; vazio não publica frete), `MERCADO_LIVRE_URL`, `INSTAGRAM_URL`.
+
+Depois de salvar as variáveis, faça um novo deploy. A Vercel não aplica variável nova no deploy que já está no ar.
+
+No app da InfinitePay: ligue **Habilitar checkout integrado**. Não existe ambiente de teste: a primeira conferência é uma compra real de valor baixo, que você pode estornar no app.
+
+## Como entrar no painel
+
+Abra `https://lisalabelle.vercel.app/painel` (não há link na loja). Use o e-mail e a senha das variáveis. Dá para cadastrar, editar, pausar e excluir produtos, com foto, preço, categoria e variações. Jóia pode ficar sem tamanho: apague as opções e informe só o estoque. Os pedidos aparecem na primeira aba. Estoque só baixa quando a InfinitePay confirma o pagamento.
+
+## Como o cliente compra
+
+Escolhe cor e tamanho com estoque, coloca na sacola e paga na InfinitePay. Pix e cartão são os meios dessa página. A loja não guarda cartão. A volta do pagamento e o webhook (`/api/webhooks/infinitepay`) confirmam o pedido na API oficial `payment_check` antes de marcar como pago.
+
+## Rodar aqui
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # gera dist/
+npm run dev
+npm test
+npm run build
 ```
 
-Se o build falhar com “fotos não encontradas”, confirme que `public/fotos/` existe. As fotos ficam em `public/` e são copiadas para `dist/` no build — **não edite só o `dist/`**.
-
-## O que foi atualizado
-
-- Banner Black Friday enviado pelo cliente em `public/banners/black-friday-kit.webp`.
-- Faixa animada da direita para a esquerda, hovers suaves, botões de CTA em destaque e entradas ao rolar.
-- Ícones de Pix, cartão, boleto, compra segura, envio e trocas (`src/components/TrustBar.jsx` e rodapé).
-- Fotos antigas de baixa resolução substituídas por versões em alta resolução (fotos boas do Drive + recriações que preservam a peça original).
-- Descrições ampliadas no catálogo, com `beneficios`, `cuidados` e campos de SEO.
-- SEO/GEO/AEO: meta tags, Open Graph, canonical (quando `SITE_URL` é preenchido), JSON-LD de Organization/WebSite/Product e seção de perguntas frequentes.
-
-## Catálogo
-
-**`public/produtos.json`** — buscado em tempo de execução (`fetch('/produtos.json')`). Basta editar e republicar.
-
-Campos obrigatórios: `sku`, `nome`, `categoria`, `tecido`, `preco`, `cores[]`, `tamanhos[]`.
-
-Opcionais: `preco_promocional`, `estoque`, `fotos`, `descricao`, `beneficios[]`, `cuidados`, `seo_title`, `seo_description`.
-
-Fotos: `fotos` pode ser uma lista (mesma foto para todas as cores) ou um objeto `{ "Preto": ["..."] }`. Arquivos em `public/fotos/`.
-
-## Antes de publicar
-
-1. **Domínio:** preencha `SITE_URL` em `src/config.js` para ativar canonical, og:url e URLs absolutas no JSON-LD. Gere também um `sitemap.xml` com o domínio final.
-2. **WhatsApp:** preencha `WHATSAPP_NUMBER` em `src/config.js` (somente dígitos, com DDI+DDD). Enquanto vazio, o botão de contato abre o Instagram.
-3. **Pagamentos e frete:** os ícones são de apresentação. Confirme com a operação quais meios estão realmente ativos e ajuste `TrustBar.jsx`/rodapé se necessário. O checkout ainda não está conectado — o botão “Finalizar” avisa isso.
-4. **Depoimentos:** `TESTIMONIALS` está vazio de propósito; a home mostra vantagens em vez de avaliações falsas. Preencha com depoimentos reais quando houver.
-
-## Deploy na Vercel
-
-Importe a pasta, framework Vite, build `npm run build`, saída `dist`. O `vercel.json` redireciona rotas para `index.html` (SPA).
-"# lisalabelle" 
+Sem as variáveis, a vitrine avisa que o banco não está conectado e o pagamento não abre.

@@ -69,10 +69,10 @@ export default function Catalog() {
 
   const filters = <Filters categorias={categorias} slug={slug} range={range} setRange={setRange} onNavigate={() => setSheet(false)} />;
 
-  const titulo = catName || 'Todas as peças';
+  const titulo = catName || 'Peças à venda';
   const descricao = catName
-    ? `Compre ${catName.toLowerCase()} online na Lisa La Belle: peças versáteis em tamanhos P a GG.`
-    : 'Catálogo completo Lisa La Belle: conjuntos, shorts, camisetas e vestidos para o dia a dia.';
+    ? `${catName} à venda na Lisa La Belle, com estoque por variação.`
+    : 'Peças à venda na Lisa La Belle. O catálogo mostra só o que está em estoque.';
 
   return (
     <>
@@ -80,7 +80,7 @@ export default function Catalog() {
       <div className="container-x py-6 md:py-10">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl md:text-4xl">{catName || 'Todas as peças'}</h1>
+          <h1 className="text-3xl md:text-4xl">{catName || 'Peças à venda'}</h1>
           <p className="mt-1 text-ink/70">{status === 'ready' ? `${list.length} ${list.length === 1 ? 'peça' : 'peças'}` : 'Carregando…'}</p>
         </div>
         <button onClick={() => setSheet(true)} className="btn-ghost lg:hidden"><FilterIcon width={20} height={20} /> Filtrar</button>
@@ -90,6 +90,7 @@ export default function Catalog() {
         <aside className="hidden lg:col-span-3 lg:block"><div className="sticky top-28">{filters}</div></aside>
 
         <div className="col-span-12 lg:col-span-9">
+          {status === 'offline' && <p className="py-12 text-center">O catálogo ainda não está conectado ao banco da loja.</p>}
           {status === 'error' && <p className="py-12 text-center">Não foi possível carregar o catálogo. Tente novamente em instantes.</p>}
           {status === 'ready' && list.length === 0 && (
             <div className="py-12 text-center">
