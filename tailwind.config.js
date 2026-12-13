@@ -9,6 +9,7 @@ export default {
         brand: '#C97B63',
         cta: '#A85A42',
         sand: '#E8E2DC',
+        muted: '#3F3833',
       },
       fontFamily: {
         serif: ['"Fraunces Variable"', 'Georgia', 'serif'],

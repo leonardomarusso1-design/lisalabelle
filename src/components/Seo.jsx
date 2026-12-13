@@ -15,11 +15,11 @@ function setMeta(attr, key, content) {
 export default function Seo({ title, description, image, type = 'website', jsonLd, noindex = false }) {
   useEffect(() => {
     const desc = description || STORE_DESCRIPTION;
-    const pageTitle = title ? `${title} | ${STORE_NAME}` : `${STORE_NAME} — short tactel masculino`;
+    const pageTitle = title ? `${title} | ${STORE_NAME}` : `${STORE_NAME} | short tactel masculino`;
     document.title = pageTitle;
 
     setMeta('name', 'description', desc);
-    setMeta('property', 'og:site_name', STORE_NAME);
+    setMeta('property', 'og:locale', 'pt_BR');
     setMeta('property', 'og:type', type);
     setMeta('property', 'og:title', title || STORE_NAME);
     setMeta('property', 'og:description', desc);

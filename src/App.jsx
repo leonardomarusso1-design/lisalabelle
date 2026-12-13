@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
+import AnnouncementBar from './components/AnnouncementBar';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
@@ -28,8 +29,14 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      {!painel && (
+        <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-cream focus:px-4 focus:py-3">
+          Ir para o conteúdo
+        </a>
+      )}
+      {!painel && <AnnouncementBar />}
       {!painel && <Header />}
-      <main>
+      <main id="conteudo">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/produtos" element={<Catalog />} />

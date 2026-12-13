@@ -2,7 +2,7 @@
 const HEX = {
   Azul: '#2750B8',
   Cinza: '#6E7278',
-  Verde: '#2F9E4F',
+  Verde: '#2A8F4A',
   'Azul Bebe': '#A9CCE8',
   'Azul Marinho': '#1F2D4D',
   'Azul Royal': '#2750B8',
@@ -24,4 +24,19 @@ const HEX = {
   Bege: '#CDB896',
 };
 
-export const colorHex = (nome) => HEX[nome] || '#BDB5AD';
+export function colorHex(nome, mapa) {
+  const custom = mapa?.[nome];
+  if (typeof custom === 'string' && /^#[0-9A-Fa-f]{6}$/.test(custom)) return custom;
+  return HEX[nome] || '#8A8178';
+}
+
+export function swatchInk(hex) {
+  const raw = String(hex || '').replace('#', '');
+  if (!/^[0-9A-Fa-f]{6}$/.test(raw)) return '#FAF8F6';
+  const n = Number.parseInt(raw, 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  const luz = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luz > 0.62 ? '#1A1816' : '#FAF8F6';
+}

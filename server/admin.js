@@ -1,10 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { getDb } from './db.js';
-import { parseReaisToCents, safeImageUrl, slugify } from './money.js';
+import { digits, parseReaisToCents, safeImageUrl, slugify } from './money.js';
 
 const SETTINGS_KEYS = [
   'cnpj', 'razao_social', 'endereco', 'email', 'whatsapp',
   'prazo_envio', 'frete_centavos', 'mercado_livre_url', 'instagram',
+  'cep_origem', 'free_shipping_min_cents',
+  'remetente_nome', 'remetente_telefone', 'remetente_email', 'remetente_documento',
+  'remetente_endereco', 'remetente_numero', 'remetente_complemento',
+  'remetente_bairro', 'remetente_cidade', 'remetente_uf',
 ];
 
 function fail(status, message) {
@@ -72,6 +76,16 @@ export function normalizeProductInput(body, { existingSlug } = {}) {
   const slugBase = slugify(body?.slug || existingSlug || nome);
   if (!slugBase) fail(400, 'Não foi possível criar o endereço do produto.');
 
+  const swatchesIn = body?.coresHex && typeof body.coresHex === 'object' ? body.coresHex : {};
+  const coresHex = {};
+  for (const [nomeCor, hex] of Object.entries(swatchesIn)) {
+    const cor = String(nomeCor || '').trim();
+    const codigo = String(hex || '').trim();
+    if (!cor || !codigo) continue;
+    if (!/^#[0-9A-Fa-f]{6}$/.test(codigo)) fail(400, 'A cor precisa de um código hexadecimal, por exemplo #2A8F4A.');
+    coresHex[cor] = codigo.toUpperCase();
+  }
+
   return {
     nome,
     descricao: String(body?.descricao || '').trim(),
@@ -84,7 +98,23 @@ export function normalizeProductInput(body, { existingSlug } = {}) {
     valores,
     variantes,
     imagens,
+    coresHex,
+    pesoKg: parseMeasure(body?.pesoKg, 'peso', 30),
+    alturaCm: parseMeasure(body?.alturaCm, 'altura', 200),
+    larguraCm: parseMeasure(body?.larguraCm, 'largura', 200),
+    comprimentoCm: parseMeasure(body?.comprimentoCm, 'comprimento', 200),
+    composicao: String(body?.composicao || '').trim().slice(0, 500),
+    cuidados: String(body?.cuidados || '').trim().slice(0, 500),
   };
+}
+
+function parseMeasure(value, nome, max) {
+  if (value == null || String(value).trim() === '') return null;
+  const n = Number(String(value).trim().replace(',', '.'));
+  if (!Number.isFinite(n) || n <= 0 || n > max) {
+    fail(400, `Confira a ${nome}. Use um número maior que zero.`);
+  }
+  return Math.round(n * 1000) / 1000;
 }
 
 async function categoryId(db, input) {
@@ -116,6 +146,13 @@ export async function saveProduct(id, body) {
     option_order: input.opcoes,
     option_values: input.valores,
     active: input.ativo,
+    weight_kg: input.pesoKg,
+    height_cm: input.alturaCm,
+    width_cm: input.larguraCm,
+    length_cm: input.comprimentoCm,
+    color_swatches: input.coresHex,
+    composition: input.composicao,
+    care: input.cuidados,
     updated_at: new Date().toISOString(),
   };
 
@@ -203,6 +240,7 @@ export async function adminCatalog() {
   const [{ data: products, error }, { data: categories, error: catError }] = await Promise.all([
     db.from('products').select(`
       id, slug, name, description, price_cents, option_order, option_values, active, category_id, updated_at,
+      weight_kg, height_cm, width_cm, length_cm, color_swatches, composition, care,
       categories ( id, name, slug ),
       product_variants ( id, attributes, stock, active ),
       product_images ( id, url, alt, color, position )
@@ -233,7 +271,9 @@ export async function adminOrders() {
   const db = getDb();
   const { data, error } = await db.from('orders').select(`
     id, code, status, customer_name, customer_email, customer_phone, address,
-    subtotal_cents, freight_cents, total_cents, attention, receipt_url, capture_method,
+    subtotal_cents, freight_cents, freight_service, freight_carrier, freight_days, freight_service_id,
+    shipping_status, melhor_envio_cart_id, melhor_envio_cart_ids,
+    total_cents, attention, receipt_url, capture_method,
     paid_at, created_at, stock_applied,
     order_items ( name, attributes, quantity, unit_price_cents )
   `).order('created_at', { ascending: false }).limit(100);
@@ -246,7 +286,19 @@ export async function saveSettings(body) {
   const rows = [];
   for (const key of SETTINGS_KEYS) {
     if (body?.[key] == null) continue;
-    rows.push({ key, value: String(body[key]).trim() });
+    let value = String(body[key]).trim();
+    if (key === 'cep_origem') {
+      value = digits(value);
+      if (value && value.length !== 8) fail(400, 'O CEP de origem precisa ter 8 números.');
+    }
+    if (key === 'remetente_uf') {
+      value = value.toUpperCase();
+      if (value && !/^[A-Z]{2}$/.test(value)) fail(400, 'A UF de quem envia precisa ter duas letras.');
+    }
+    if ((key === 'frete_centavos' || key === 'free_shipping_min_cents') && value !== '' && !/^\d+$/.test(value)) {
+      fail(400, 'Informe o valor em centavos, ou deixe em branco.');
+    }
+    rows.push({ key, value });
   }
   if (!rows.length) return;
   const { error } = await db.from('store_settings').upsert(rows);

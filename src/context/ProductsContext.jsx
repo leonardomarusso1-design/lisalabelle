@@ -33,11 +33,28 @@ export function ProductsProvider({ children }) {
       products,
       status,
       bySku: Object.fromEntries(products.map((p) => [p.slug, p])),
-      categorias: [...new Set(products.map((p) => p.categoria).filter(Boolean))],
+      categorias: collectCategories(products),
     }),
     [products, status],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+function collectCategories(products) {
+  const list = [];
+  for (const product of products) {
+    if (!product.categoria || !product.categoriaSlug) continue;
+    let cat = list.find((item) => item.slug === product.categoriaSlug);
+    if (!cat) {
+      cat = { nome: product.categoria, slug: product.categoriaSlug, imagem: '' };
+      list.push(cat);
+    }
+    if (!cat.imagem) {
+      const foto = (product.imagens || []).find((img) => img.url);
+      if (foto) cat.imagem = foto.url;
+    }
+  }
+  return list;
 }
 
 function decorate(product) {

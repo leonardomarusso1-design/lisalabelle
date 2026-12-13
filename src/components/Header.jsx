@@ -1,133 +1,88 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { BagIcon, CloseIcon, SearchIcon } from './Icons';
+import { BagIcon } from './Icons';
 import { useCart } from '../context/CartContext';
 import { useProducts } from '../context/ProductsContext';
-import ProductImage from './ProductImage';
-import { moneyFromCents } from '../lib/format';
-
-const LINKS = [
-  { to: '/', label: 'Início', end: true },
-  { to: '/produtos', label: 'Loja' },
-  { to: '/suporte', label: 'Ajuda' },
-];
 
 const linkCls = ({ isActive }) =>
-  `relative whitespace-nowrap font-semibold transition-colors after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-0 after:bg-cta after:transition-all after:duration-300 hover:after:w-full ${
-    isActive ? 'text-cta after:w-full' : 'hover:text-cta'
-  }`;
-
-function SearchPanel({ onClose }) {
-  const { products } = useProducts();
-  const [q, setQ] = useState('');
-  const inputRef = useRef(null);
-
-  useEffect(() => {
-    const t = setTimeout(() => inputRef.current?.focus(), 40);
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => { clearTimeout(t); window.removeEventListener('keydown', onKey); };
-  }, [onClose]);
-
-  const results = useMemo(() => {
-    const termo = q.trim().toLowerCase();
-    if (!termo) return products.slice(0, 5);
-    return products.filter((p) => [p.nome, p.slug, p.categoria, ...(p.cores || [])]
-      .join(' ').toLowerCase().includes(termo)).slice(0, 8);
-  }, [q, products]);
-
-  return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Buscar produtos">
-      <div className="absolute inset-0 bg-ink/50" onClick={onClose} />
-      <div className="relative mx-auto mt-16 w-[calc(100%-2rem)] max-w-2xl bg-cream shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-sand px-4 py-3">
-          <SearchIcon width={22} height={22} className="text-cta" />
-          <input
-            ref={inputRef}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar por nome ou cor"
-            aria-label="Buscar por nome ou cor"
-            className="min-h-[48px] flex-1 bg-transparent text-lg outline-none placeholder:text-ink/50"
-          />
-          <button onClick={onClose} className="flex h-11 w-11 items-center justify-center hover:text-cta" aria-label="Fechar busca">
-            <CloseIcon />
-          </button>
-        </div>
-        <div className="max-h-[60vh] overflow-y-auto p-3">
-          {results.length === 0 && <p className="p-6 text-center text-ink/70">Nenhuma peça encontrada para “{q}”.</p>}
-          <ul className="grid gap-1">
-            {results.map((p) => (
-              <li key={p.slug}>
-                <Link to={`/produto/${p.slug}`} onClick={onClose} className="flex items-center gap-3 p-2 hover:bg-sand">
-                  <span className="h-16 w-14 shrink-0 overflow-hidden bg-sand">
-                    <ProductImage product={p} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold leading-snug line-clamp-2">{p.nome}</span>
-                    <span className="block text-ink/70">{p.categoria}</span>
-                  </span>
-                  <span className="font-semibold">{moneyFromCents(p.precoCentavos)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </div>
-  );
-}
+  `inline-flex min-h-11 items-center whitespace-nowrap font-semibold ${isActive ? 'text-cta underline decoration-2 underline-offset-8' : 'hover:text-cta'}`;
 
 export default function Header() {
   const { count, bump, setOpen } = useCart();
-  const [search, setSearch] = useState(false);
+  const { categorias } = useProducts();
+  const [menu, setMenu] = useState(false);
+
+  useEffect(() => {
+    if (!menu) return undefined;
+    const onKey = (event) => event.key === 'Escape' && setMenu(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menu]);
+
+  const links = useMemo(() => ([
+    { to: '/produtos', label: 'Todas', end: true },
+    ...categorias.map((cat) => ({ to: `/categoria/${cat.slug}`, label: cat.nome })),
+  ]), [categorias]);
 
   return (
     <header className="sticky top-0 z-40 border-b border-sand bg-cream/95 backdrop-blur">
-      <div className="container-x flex h-16 items-center justify-between gap-2 md:h-20">
-        <Link to="/" className="flex shrink-0 items-center gap-3 font-serif text-xl font-bold tracking-tight md:text-2xl" aria-label="Lisa La Belle — início">
-          <img src="/logo-lb.png" alt="" width="44" height="44" className="h-10 w-10 md:h-12 md:w-12" />
-          Lisa La Belle
-        </Link>
+      <div className="container-x flex h-16 items-center justify-between gap-3 md:h-20">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="flex h-11 w-11 items-center justify-center md:hidden"
+            aria-expanded={menu}
+            aria-label={menu ? 'Fechar menu' : 'Abrir menu'}
+            onClick={() => setMenu((aberto) => !aberto)}
+          >
+            <span className="flex w-5 flex-col gap-1.5" aria-hidden="true">
+              <span className="h-0.5 bg-ink" />
+              <span className="h-0.5 bg-ink" />
+              <span className="h-0.5 bg-ink" />
+            </span>
+          </button>
+          <Link to="/" className="flex items-center gap-2 font-serif text-xl font-bold tracking-tight md:text-2xl" aria-label="Lisa La Belle, início">
+            <img src="/logo-lb.png" alt="" width="44" height="44" className="h-10 w-10 md:h-12 md:w-12" />
+            Lisa La Belle
+          </Link>
+        </div>
 
-        <nav className="hidden items-center gap-8 md:flex" aria-label="Principal">
-          {LINKS.map((l) => (<NavLink key={l.to} {...l} className={linkCls}>{l.label}</NavLink>))}
+        <nav className="hidden items-center gap-6 md:flex" aria-label="Categorias">
+          {links.map((link) => (
+            <NavLink key={link.to} to={link.to} end={link.end} className={linkCls}>{link.label}</NavLink>
+          ))}
         </nav>
 
-        <div className="flex items-center gap-1 md:gap-2">
-          <button onClick={() => setSearch(true)} className="flex h-12 w-12 items-center justify-center hover:text-cta" aria-label="Buscar produtos">
-            <SearchIcon width={26} height={26} />
-          </button>
-          <button
-            onClick={() => setOpen(true)}
-            className="relative -mr-2 flex h-12 w-12 items-center justify-center"
-            aria-label={`Abrir sacola, ${count} ${count === 1 ? 'item' : 'itens'}`}
-          >
-            <span key={bump} className={bump ? 'animate-bag' : ''}><BagIcon width={28} height={28} /></span>
-            {count > 0 && (
-              <span className="absolute right-0 top-1 flex h-6 min-w-[24px] items-center justify-center rounded-full bg-cta px-1 text-cream">
-                <span key={count} className="animate-num leading-none">{count}</span>
-              </span>
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="relative flex h-12 w-12 items-center justify-center"
+          aria-label={`Abrir sacola, ${count} ${count === 1 ? 'item' : 'itens'}`}
+        >
+          <span key={bump} className={bump ? 'animate-bag' : ''}><BagIcon width={28} height={28} /></span>
+          {count > 0 && (
+            <span className="absolute right-0 top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-cta px-1 text-cream">
+              <span key={count} className="animate-num leading-none">{count}</span>
+            </span>
+          )}
+        </button>
       </div>
 
-      <nav className="container-x grid grid-cols-3 gap-1 pb-3 text-sm md:hidden" aria-label="Principal">
-        {LINKS.map((l) => (
-          <NavLink
-            key={l.to}
-            {...l}
-            className={({ isActive }) =>
-              `flex min-h-[40px] items-center justify-center border px-1 text-center font-semibold ${isActive ? 'border-ink bg-ink text-cream' : 'border-sand'}`
-            }
-          >
-            {l.label}
-          </NavLink>
-        ))}
-      </nav>
-
-      {search && <SearchPanel onClose={() => setSearch(false)} />}
+      {menu && (
+        <nav className="border-t border-sand bg-cream px-4 py-2 md:hidden" aria-label="Categorias">
+          {links.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.end}
+              onClick={() => setMenu(false)}
+              className="flex min-h-11 items-center font-semibold"
+            >
+              {link.label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
     </header>
   );
 }

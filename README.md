@@ -23,7 +23,9 @@ Na Vercel, em Settings → Environment Variables, para Production e Preview:
 | `INFINITEPAY_API_KEY` | Checkout → ligar o checkout integrado → criar API Key. Começa com `inchk_` e só aparece uma vez. Recomendada para o link aceitar um pagamento só. |
 | `SITE_URL` | `https://lisalabelle.vercel.app` em produção, sem barra no fim. No preview, use a URL daquele preview. |
 
-Opcionais, se quiser publicar antes de preencher o painel: `STORE_WHATSAPP` (só números, com 55), `STORE_EMAIL`, `STORE_CNPJ`, `STORE_LEGAL_NAME`, `STORE_ADDRESS`, `STORE_SHIPPING_DAYS`, `STORE_FREIGHT_CENTS` (centavos; `0` é frete grátis; vazio não publica frete), `MERCADO_LIVRE_URL`, `INSTAGRAM_URL`.
+Opcionais: `STORE_WHATSAPP` (só números, com 55), `STORE_EMAIL`, `STORE_CNPJ`, `STORE_LEGAL_NAME`, `STORE_ADDRESS`, `STORE_SHIPPING_DAYS`, `STORE_FREIGHT_CENTS` (centavos; frete reserva se a cotação falhar; `0` é frete grátis; vazio não publica esse reserva), `MERCADO_LIVRE_URL`, `INSTAGRAM_URL`.
+
+Frete pelo CEP: `MELHOR_ENVIO_TOKEN` (permissões de cotação e de escrever no carrinho), `MELHOR_ENVIO_ORIGIN_CEP` (CEP de origem; se vazio, vale o CEP salvo no painel) e, se quiser, `STORE_EMAIL` no User-Agent da chamada. Dados de quem envia ficam no painel. Se o documento não estiver lá, `STORE_SENDER_DOCUMENT` (CPF ou CNPJ) entra na etiqueta. Também dá para preencher nome, telefone, rua, número, complemento, bairro, cidade e UF por `STORE_SENDER_NAME`, `STORE_SENDER_PHONE`, `STORE_SENDER_EMAIL`, `STORE_SENDER_ADDRESS`, `STORE_SENDER_NUMBER`, `STORE_SENDER_COMPLEMENT`, `STORE_SENDER_DISTRICT`, `STORE_SENDER_CITY` e `STORE_SENDER_STATE`.
 
 Depois de salvar as variáveis, faça um novo deploy. A Vercel não aplica variável nova no deploy que já está no ar.
 
@@ -35,7 +37,9 @@ Abra `https://lisalabelle.vercel.app/painel` (não há link na loja). Use o e-ma
 
 ## Como o cliente compra
 
-Escolhe cor e tamanho com estoque, coloca na sacola e paga na InfinitePay. Pix e cartão são os meios dessa página. A loja não guarda cartão. A volta do pagamento e o webhook (`/api/webhooks/infinitepay`) confirmam o pedido na API oficial `payment_check` antes de marcar como pago.
+Escolhe cor e tamanho com estoque, informa o CEP, escolhe o frete e paga na InfinitePay. O frete é cotado de novo no servidor. Pix e cartão são os meios dessa página. A loja não guarda cartão. A volta do pagamento e o webhook (`/api/webhooks/infinitepay`) confirmam o pedido na API oficial `payment_check` antes de marcar como pago.
+
+No painel, um pedido pago com serviço do Melhor Envio pode ir para o carrinho em melhorenvio.com.br. A loja não paga nem imprime a etiqueta.
 
 ## Rodar aqui
 

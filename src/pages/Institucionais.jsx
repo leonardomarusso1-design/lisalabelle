@@ -8,7 +8,7 @@ function Pagina({ titulo, description, children }) {
     <>
       <Seo title={titulo} description={description} />
       <article className="container-x max-w-3xl py-10 md:py-14">
-        <nav aria-label="Trilha" className="mb-5 text-sm text-ink/70">
+        <nav aria-label="Trilha" className="mb-5 text-sm text-muted">
           <Link to="/" className="hover:text-cta">Início</Link> <span aria-hidden="true">/</span> {titulo}
         </nav>
         <h1 className="font-serif text-3xl md:text-4xl">{titulo}</h1>
@@ -39,12 +39,23 @@ export function Frete() {
   return (
     <Pagina
       titulo="Frete e prazo"
-      description="Valor e prazo de envio publicados pela Lisa La Belle."
+      description="O frete da Lisa La Belle é calculado pelo CEP, com Correios e outras transportadoras."
     >
-      {store.prazoEnvio ? <p>Prazo informado pela loja: {store.prazoEnvio}.</p> : <p>O prazo de envio ainda não foi publicado.</p>}
-      {store.freteCentavos == null && <p>O valor do frete ainda não foi publicado. Enquanto isso, o pagamento no site é somente dos produtos.</p>}
-      {store.freteCentavos === 0 && <p>A loja publicou frete grátis para os pedidos deste site.</p>}
-      {store.freteCentavos > 0 && <p>Frete publicado: {moneyFromCents(store.freteCentavos)}. Esse valor entra no total pago na InfinitePay.</p>}
+      <p>No produto e no checkout, informe o CEP de entrega. A loja consulta Correios e outras transportadoras pelo Melhor Envio e mostra o nome do serviço, o preço e o prazo em dias úteis quando a transportadora informa esse prazo.</p>
+      <p>O valor escolhido entra no total pago na InfinitePay. O servidor calcula o frete de novo na hora do pedido. O preço que aparece na tela não é o que a loja cobra se a cotação tiver mudado: vale a cotação nova do mesmo serviço.</p>
+      {store.freteGratisAPartirCentavos != null && (
+        <p>Frete grátis em compras a partir de {moneyFromCents(store.freteGratisAPartirCentavos)}. O serviço da transportadora continua aparecendo, com preço zero.</p>
+      )}
+      {store.freteCentavos != null && (
+        <p>
+          Se a cotação não responder, a loja usa o frete que publicou
+          {store.freteCentavos === 0 ? ', que está grátis.' : `: ${moneyFromCents(store.freteCentavos)}.`}
+        </p>
+      )}
+      {store.freteCentavos == null && (
+        <p>Se a cotação não responder e a loja não tiver publicado um frete reserva, a compra não segue para o pagamento.</p>
+      )}
+      {store.prazoEnvio && <p>Prazo informado pela loja, além da cotação: {store.prazoEnvio}.</p>}
       <p>O rastreio, quando existir, é enviado pelo canal de contato da loja depois do despacho.</p>
     </Pagina>
   );

@@ -3,6 +3,7 @@ import { digits, phoneE164BR, safeHttpUrl } from './money.js';
 import { checkPayment, createPaymentLink } from './infinitepay.js';
 import { decidePaymentAction } from './payment.js';
 import { loadSettings } from './settings.js';
+import { pickOption, publicOption, quoteFreight } from './shipping.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const STATUS_PUBLICO = {
@@ -61,6 +62,9 @@ export function toPublicOrder(order, items) {
     totalCentavos: order.total_cents,
     subtotalCentavos: order.subtotal_cents,
     freteCentavos: order.freight_cents,
+    freteServico: order.freight_service || '',
+    freteTransportadora: order.freight_carrier || '',
+    freteDias: order.freight_days,
     recibo: order.receipt_url || '',
     aviso: order.attention
       ? 'Recebemos o pagamento. Se a peça não puder ser separada, a loja entra em contato para estorno ou troca.'
@@ -88,19 +92,40 @@ export async function createCheckout(body) {
   const settings = await loadSettings();
   if (!settings.pagamentoConfigurado) fail(503, 'O pagamento ainda não foi configurado pela loja.');
   const draft = customerFrom(body);
+  const quote = await quoteFreight({
+    cep: draft.address.cep,
+    items: draft.items.map((item) => ({ variantId: item.variant_id, quantity: item.quantity })),
+  }, { settings });
+  const chosen = pickOption(quote.opcoes, body?.frete?.servicoId ?? body?.frete?.id);
+  if (!chosen) fail(400, quote.erro || 'Escolha uma opção de frete para continuar.');
   const db = getDb();
   const { data, error } = await db.rpc('criar_pedido', {
     payload: {
       customer: draft.customer,
       address: draft.address,
       items: draft.items,
-      freight_cents: settings.freteCentavos ?? 0,
+      freight_cents: chosen.precoCentavos,
     },
   });
   if (error) throw rpcFail(error);
+  const { error: freightError } = await db.from('orders').update({
+    freight_service: chosen.servico,
+    freight_carrier: chosen.transportadora || '',
+    freight_days: chosen.prazoDias,
+    freight_service_id: chosen.serviceId,
+    freight_packages: chosen.pacotes || [],
+    updated_at: new Date().toISOString(),
+  }).eq('id', data.order_id);
+  if (freightError) {
+    await db.from('orders')
+      .update({ status: 'cancelado', attention: 'O frete não foi gravado no pedido.', updated_at: new Date().toISOString() })
+      .eq('code', data.code)
+      .eq('status', 'pendente');
+    fail(500, 'Não foi possível registrar o frete do pedido.');
+  }
   try {
     const url = await createPaymentLink({
-      order: data,
+      order: { ...data, freight_service: chosen.servico },
       siteUrl: settings.siteUrl,
       customer: draft.customer,
       address: draft.address,
@@ -111,7 +136,8 @@ export async function createCheckout(body) {
       code: data.code,
       totalCentavos: data.total_cents,
       freteCentavos: data.freight_cents,
-      fretePublicado: settings.freteCentavos != null,
+      fretePublicado: true,
+      frete: publicOption(chosen),
     };
   } catch (err) {
     await db.from('orders')

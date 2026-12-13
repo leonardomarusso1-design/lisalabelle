@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Seo from '../components/Seo';
+import ShippingQuote from '../components/ShippingQuote';
 import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
 import { aplicarCep } from '../lib/cep';
@@ -20,11 +21,14 @@ export default function Checkout() {
   });
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [freteId, setFreteId] = useState('');
+  const [cotacao, setCotacao] = useState({ status: 'idle', opcoes: [], aviso: '', erro: '' });
   const cepPedido = useRef('');
 
   const produtos = items.reduce((sum, item) => sum + item.qty * (item.precoCentavos || Math.round(item.preco * 100)), 0);
-  const frete = store.freteCentavos;
-  const total = produtos + (frete || 0);
+  const escolhido = cotacao.opcoes.find((opcao) => opcao.id === freteId);
+  const total = produtos + (escolhido ? escolhido.precoCentavos : 0);
+  const itensFrete = items.map((item) => ({ variantId: item.variantId, quantity: item.qty }));
 
   const set = (key) => (event) => setForm((atual) => ({ ...atual, [key]: event.target.value }));
 
@@ -71,6 +75,10 @@ export default function Checkout() {
       setErro('O pagamento ainda não foi ligado. A loja precisa configurar a InfinitePay.');
       return;
     }
+    if (!escolhido) {
+      setErro(cotacao.erro || 'Escolha uma opção de frete para continuar.');
+      return;
+    }
     setEnviando(true);
     try {
       const res = await fetch('/api/checkout', {
@@ -80,6 +88,7 @@ export default function Checkout() {
           customer: { name: form.name, email: form.email, phone: form.phone },
           address: form,
           items: items.map((item) => ({ variantId: item.variantId, quantity: item.qty })),
+          frete: { servicoId: freteId },
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -109,7 +118,7 @@ export default function Checkout() {
 
   return (
     <>
-      <Seo title="Finalizar compra" description="Informe a entrega e pague com segurança pela InfinitePay." />
+      <Seo title="Finalizar compra" description="Informe a entrega, escolha o frete pelo CEP e pague com segurança pela InfinitePay. Compra sem cadastro." />
       <div className="container-x py-8 md:py-12">
         <button type="button" onClick={() => navigate(-1)} className="text-sm font-semibold text-cta">Voltar</button>
         <h1 className="mt-3 font-serif text-3xl">Finalizar compra</h1>
@@ -164,25 +173,32 @@ export default function Checkout() {
                 </li>
               ))}
             </ul>
+            <div className="mt-4 border-t border-sand pt-4">
+              <ShippingQuote
+                items={itensFrete}
+                cep={form.cep}
+                escolha
+                value={freteId}
+                onChange={setFreteId}
+                onQuote={setCotacao}
+              />
+            </div>
             <div className="mt-4 space-y-1 border-t border-sand pt-4 text-sm">
               <div className="flex justify-between"><span>Produtos</span><span>{moneyFromCents(produtos)}</span></div>
               <div className="flex justify-between">
                 <span>Frete</span>
-                <span>{frete == null ? 'não publicado' : frete === 0 ? 'grátis' : moneyFromCents(frete)}</span>
+                <span>{escolhido ? (escolhido.precoCentavos === 0 ? 'grátis' : moneyFromCents(escolhido.precoCentavos)) : 'escolha uma opção'}</span>
               </div>
-              <div className="flex justify-between pt-2 text-lg font-bold"><span>Total</span><span>{moneyFromCents(total)}</span></div>
+              <div className="flex justify-between pt-2 text-lg font-bold"><span>Total</span><span>{moneyFromCents(escolhido ? total : produtos)}</span></div>
             </div>
-            {frete == null && (
-              <p className="mt-3 text-xs text-ink/70">A loja ainda não publicou o frete. Este pagamento é só dos produtos.</p>
-            )}
             {erro && <p role="alert" className="mt-4 text-sm font-semibold text-cta">{erro}</p>}
-            <button type="submit" className="btn-cta mt-4 w-full" disabled={enviando || !store.pagamentoConfigurado}>
+            <button type="submit" className="btn-cta mt-4 min-h-14 w-full text-lg" disabled={enviando || !store.pagamentoConfigurado || !escolhido}>
               {enviando ? 'Abrindo pagamento…' : 'Pagar com InfinitePay'}
             </button>
             {!store.pagamentoConfigurado && (
-              <p className="mt-3 text-xs text-ink/70">O botão liga quando a InfiniteTag e o endereço do site estiverem na Vercel.</p>
+              <p className="mt-3 text-muted">O botão liga quando a InfiniteTag e o endereço do site estiverem na Vercel.</p>
             )}
-            <p className="mt-3 text-xs text-ink/60">Você segue para o ambiente da InfinitePay. A loja não vê nem guarda o cartão.</p>
+            <p className="mt-3 text-muted">Compra sem cadastro. Você segue para o ambiente da InfinitePay. A loja não vê nem guarda o cartão.</p>
           </aside>
         </form>
       </div>
