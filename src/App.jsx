@@ -4,6 +4,7 @@ import AnnouncementBar from './components/AnnouncementBar';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
+import BagToast from './components/BagToast';
 import WhatsAppButton from './components/WhatsAppButton';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
@@ -56,6 +57,7 @@ export default function App() {
         </Routes>
       </main>
       {!painel && <Footer />}
+      {!painel && <BagToast />}
       {!painel && <CartDrawer />}
       {!painel && <WhatsAppButton />}
     </>

@@ -17,6 +17,47 @@ function fail(status, message) {
   throw err;
 }
 
+export function missingColumnName(error) {
+  const msg = [error?.message, error?.details, error?.hint].filter(Boolean).join(' ');
+  const patterns = [
+    /column ["']?(?:[\w."]+\.)?(\w+)["']? does not exist/i,
+    /Could not find the ['"](\w+)['"] column/i,
+    /coluna ["']?(?:[\w."]+\.)?(\w+)["']? n[aã]o existe/i,
+  ];
+  for (const pattern of patterns) {
+    const match = msg.match(pattern);
+    if (match) return match[1];
+  }
+  return null;
+}
+
+function failDb(error, fallback) {
+  const column = missingColumnName(error);
+  if (column) fail(422, `Falta a coluna ${column} no banco. Rode a migração no Supabase.`);
+  fail(500, fallback);
+}
+
+function columnNotice(column) {
+  return `Falta a coluna ${column}. O painel abre assim mesmo. Rode a migração no Supabase para usar esse campo.`;
+}
+
+async function selectDropping(optional, run) {
+  const left = [...optional];
+  const missing = [];
+  for (;;) {
+    const { data, error } = await run(left);
+    if (!error) return { data: data || [], missing };
+    const column = missingColumnName(error);
+    if (column && left.includes(column)) {
+      missing.push(column);
+      left.splice(left.indexOf(column), 1);
+      continue;
+    }
+    if (column) fail(422, `Falta a coluna ${column} no banco. Rode a migração no Supabase.`);
+    fail(500, 'Não foi possível carregar o painel.');
+  }
+}
+
 export function normalizeProductInput(body, { existingSlug } = {}) {
   const nome = String(body?.nome || '').trim();
   if (nome.length < 2) fail(400, 'Informe o nome do produto.');
@@ -171,7 +212,7 @@ export async function saveProduct(id, body) {
     if (!productId) fail(500, 'Não foi possível criar o produto.');
   } else {
     const { error } = await db.from('products').update(row).eq('id', productId);
-    if (error) fail(500, 'Não foi possível salvar o produto.');
+    if (error) failDb(error, 'Não foi possível salvar o produto.');
   }
 
   const { data: atuais, error: atuaisError } = await db.from('product_variants').select('id').eq('product_id', productId);
@@ -235,20 +276,35 @@ function sniff(dataBase64, contentType) {
   return null;
 }
 
-export async function adminCatalog() {
-  const db = getDb();
-  const [{ data: products, error }, { data: categories, error: catError }] = await Promise.all([
-    db.from('products').select(`
+const PRODUCT_OPTIONAL = ['weight_kg', 'height_cm', 'width_cm', 'length_cm', 'color_swatches', 'composition', 'care'];
+
+function productSelect(optional) {
+  const extra = optional.length ? `${optional.join(', ')},` : '';
+  return `
       id, slug, name, description, price_cents, option_order, option_values, active, category_id, updated_at,
-      weight_kg, height_cm, width_cm, length_cm, color_swatches, composition, care,
+      ${extra}
       categories ( id, name, slug ),
       product_variants ( id, attributes, stock, active ),
       product_images ( id, url, alt, color, position )
-    `).order('name'),
+    `;
+}
+
+export async function adminCatalog() {
+  const db = getDb();
+  const [{ data: products, missing }, categoriesResult] = await Promise.all([
+    selectDropping(PRODUCT_OPTIONAL, (optional) => db.from('products').select(productSelect(optional)).order('name')),
     db.from('categories').select('id, name, slug').order('name'),
   ]);
-  if (error || catError) fail(500, 'Não foi possível carregar o painel.');
-  return { products: products || [], categories: categories || [] };
+  if (categoriesResult.error) {
+    const column = missingColumnName(categoriesResult.error);
+    if (column) fail(422, `Falta a coluna ${column} no banco. Rode a migração no Supabase.`);
+    fail(500, 'Não foi possível carregar o painel.');
+  }
+  return {
+    products,
+    categories: categoriesResult.data || [],
+    avisos: missing.map(columnNotice),
+  };
 }
 
 export async function removeProduct(id) {
@@ -267,18 +323,29 @@ export async function removeCategory(id) {
   if (error) fail(500, 'Não foi possível excluir a categoria.');
 }
 
-export async function adminOrders() {
-  const db = getDb();
-  const { data, error } = await db.from('orders').select(`
+const ORDER_OPTIONAL = [
+  'freight_service', 'freight_carrier', 'freight_days', 'freight_service_id',
+  'shipping_status', 'melhor_envio_cart_id', 'melhor_envio_cart_ids',
+];
+
+function orderSelect(optional) {
+  const extra = optional.length ? `${optional.join(', ')},` : '';
+  return `
     id, code, status, customer_name, customer_email, customer_phone, address,
-    subtotal_cents, freight_cents, freight_service, freight_carrier, freight_days, freight_service_id,
-    shipping_status, melhor_envio_cart_id, melhor_envio_cart_ids,
+    subtotal_cents, freight_cents, ${extra}
     total_cents, attention, receipt_url, capture_method,
     paid_at, created_at, stock_applied,
     order_items ( name, attributes, quantity, unit_price_cents )
-  `).order('created_at', { ascending: false }).limit(100);
-  if (error) fail(500, 'Não foi possível carregar os pedidos.');
-  return data || [];
+  `;
+}
+
+export async function adminOrders() {
+  const db = getDb();
+  const { data, missing } = await selectDropping(
+    ORDER_OPTIONAL,
+    (optional) => db.from('orders').select(orderSelect(optional)).order('created_at', { ascending: false }).limit(100),
+  );
+  return { pedidos: data, avisos: missing.map(columnNotice) };
 }
 
 export async function saveSettings(body) {
@@ -302,7 +369,7 @@ export async function saveSettings(body) {
   }
   if (!rows.length) return;
   const { error } = await db.from('store_settings').upsert(rows);
-  if (error) fail(500, 'Não foi possível salvar os dados da loja.');
+  if (error) failDb(error, 'Não foi possível salvar os dados da loja.');
 }
 
 export { SETTINGS_KEYS };

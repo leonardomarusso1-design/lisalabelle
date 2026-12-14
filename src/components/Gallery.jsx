@@ -76,7 +76,7 @@ export default function Gallery({ photos = [], nome }) {
             <img
               src={foto.url}
               alt={foto.alt || nome}
-              className="aspect-[4/5] w-full object-cover"
+              className="h-72 w-full object-cover sm:h-96"
               draggable="false"
               decoding="async"
               loading={index === 0 ? 'eager' : 'lazy'}
@@ -93,7 +93,7 @@ export default function Gallery({ photos = [], nome }) {
       <div className="hidden gap-3 md:flex md:flex-row-reverse md:items-start">
         <button
           type="button"
-          className="zoom-frame relative aspect-[4/5] w-full bg-sand"
+          className="zoom-frame relative h-[28rem] max-h-[70vh] w-full bg-sand"
           onMouseMove={zoomMove}
           onClick={() => setOpen(true)}
           aria-label={`Ampliar foto ${active + 1} de ${photos.length}`}

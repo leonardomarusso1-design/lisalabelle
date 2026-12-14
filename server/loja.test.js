@@ -10,6 +10,7 @@ import { parseReaisToCents } from './money.js';
 import { decidePaymentAction, describeLine } from './payment.js';
 import { prepareApiRequest } from './request-url.js';
 import { handleRequest } from './router.js';
+import { missingColumnName } from './admin.js';
 import {
   applyFreeShipping,
   buildCartBody,
@@ -243,6 +244,15 @@ test('ViaCEP preenche rua, bairro, cidade e UF sem apagar o que o cliente já di
   assert.equal(parcial.street, 'Praça da Sé');
   assert.equal(parcial.neighborhood, 'Sé');
   assert.equal(parcial.city, 'Campinas');
+});
+
+test('o painel reconhece coluna que falta na migração', () => {
+  assert.equal(missingColumnName({ message: 'column orders.freight_service does not exist' }), 'freight_service');
+  assert.equal(missingColumnName({ message: 'Could not find the \'weight_kg\' column of \'products\' in the schema cache' }), 'weight_kg');
+  assert.equal(missingColumnName({ message: 'timeout' }), null);
+  const painel = readFileSync(new URL('../src/pages/Painel.jsx', import.meta.url), 'utf8');
+  assert.match(painel, /const \[aviso, setAviso\]/);
+  assert.match(painel, /demorou demais e não carregou/);
 });
 
 test('a foto principal do verde no schema é a verde-2', () => {

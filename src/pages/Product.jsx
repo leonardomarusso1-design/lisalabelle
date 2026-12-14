@@ -126,7 +126,7 @@ export default function Product() {
   };
 
   const botao = (
-    <button type="button" onClick={addToBag} className="btn-cta min-h-14 w-full text-lg" disabled={Boolean(variant && variant.estoque <= 0)}>
+    <button type="button" onClick={addToBag} className="btn-cta w-full" disabled={Boolean(variant && variant.estoque <= 0)}>
       {added ? 'Na sacola' : `Adicionar à sacola · ${moneyFromCents(preco)}`}
     </button>
   );
@@ -143,17 +143,17 @@ export default function Product() {
           <span className="text-ink">{p.nome}</span>
         </nav>
 
-        <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-16">
+        <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-10">
           <Gallery photos={photos} nome={p.nome} />
 
           <div>
             {p.categoria && <p className="text-sm font-semibold uppercase tracking-[0.16em] text-cta">{p.categoria}</p>}
-            <h1 className="mt-2 font-serif text-3xl md:text-4xl">{p.nome}</h1>
-            <p className="mt-5 font-serif text-4xl">{moneyFromCents(preco)}</p>
+            <h1 className="mt-1 font-serif text-[1.5rem] leading-tight md:text-[1.75rem]">{p.nome}</h1>
+            <p className="mt-3 font-serif text-[1.5rem]">{moneyFromCents(preco)}</p>
             <p className="mt-2 text-muted">Parcele no cartão no checkout da InfinitePay.</p>
 
             {p.opcoes.map((opcao) => (
-              <div key={opcao} className="mt-8">
+              <div key={opcao} className="mt-4">
                 <div className="flex items-center justify-between gap-3">
                   <p className="font-semibold">{opcao}: <span className="font-normal text-cta">{selecionado[opcao] || 'escolha'}</span></p>
                   {opcao === 'Tamanho' && (
@@ -209,9 +209,9 @@ export default function Product() {
             {!variant && p.opcoes.length > 0 && <p className="mt-4 text-muted">Escolha as opções para ver o estoque.</p>}
             {err && <p role="alert" className="mt-3 font-semibold text-cta">{err}</p>}
 
-            <div ref={botaoRef} className="mt-8">{botao}</div>
+            <div ref={botaoRef} className="mt-4">{botao}</div>
 
-            <div className="mt-6 space-y-4 border border-sand bg-white p-4">
+            <div className="mt-4 space-y-3 border border-sand bg-white p-3">
               <ShippingQuote items={itensFrete} />
               <ul className="grid gap-2 text-sm">
                 <li className="flex items-center gap-2"><PixIcon width={18} height={18} className="text-cta" /> Pix e cartão</li>
@@ -263,10 +263,10 @@ export default function Product() {
         )}
       </div>
 
-      <div className={`fixed inset-x-0 bottom-0 z-30 border-t border-sand bg-cream p-3 md:hidden ${sticky ? '' : 'hidden'}`}>
+      <div className={`fixed inset-x-0 bottom-0 z-30 border-t border-sand bg-cream px-3 py-2 md:hidden ${sticky ? '' : 'hidden'}`}>
         <div className="flex items-center gap-3">
           <p className="min-w-0 flex-1 font-semibold">{moneyFromCents(preco)}</p>
-          <button type="button" onClick={addToBag} className="btn-cta min-h-12 shrink-0 px-5" disabled={Boolean(variant && variant.estoque <= 0)}>
+          <button type="button" onClick={addToBag} className="btn-cta shrink-0 px-4" disabled={Boolean(variant && variant.estoque <= 0)}>
             {added ? 'Na sacola' : 'Adicionar'}
           </button>
         </div>

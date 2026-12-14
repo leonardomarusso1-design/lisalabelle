@@ -12,12 +12,16 @@ async function api(path, options = {}) {
     res = await fetch(path, {
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      signal: AbortSignal.timeout(12000),
       ...options,
     });
-  } catch {
-    const err = new Error('O painel não conseguiu falar com o servidor. Tente de novo em instantes.');
-    err.status = 0;
-    throw err;
+  } catch (err) {
+    const timeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+    const falha = new Error(timeout
+      ? 'O painel demorou demais e não carregou. Tente de novo em instantes.'
+      : 'O painel não conseguiu falar com o servidor. Tente de novo em instantes.');
+    falha.status = 0;
+    throw falha;
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
@@ -25,13 +29,18 @@ async function api(path, options = {}) {
       (data && data.erro) || (
         res.status === 401
           ? 'E-mail ou senha incorretos.'
-          : 'O painel não conseguiu falar com o servidor. Tente de novo em instantes.'
+          : `O painel não carregou (resposta ${res.status}). Tente de novo em instantes.`
       ),
     );
     err.status = res.status;
     throw err;
   }
-  return data || {};
+  if (data == null) {
+    const err = new Error(`O painel recebeu uma resposta vazia (status ${res.status}).`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
 }
 
 function reaisParaCentavos(valor) {
@@ -59,6 +68,9 @@ export default function Painel() {
   const [editando, setEditando] = useState(null);
   const [form, setForm] = useState(VAZIO);
   const [config, setConfig] = useState({});
+  const [aviso, setAviso] = useState('');
+  const [avisos, setAvisos] = useState([]);
+  const [carregandoAba, setCarregandoAba] = useState(false);
   const [meErro, setMeErro] = useState('');
   const [meAlvo, setMeAlvo] = useState('');
   const [meCode, setMeCode] = useState('');
@@ -77,11 +89,56 @@ export default function Painel() {
   }, []);
 
   useEffect(() => {
-    if (modo !== 'app') return;
+    if (modo !== 'app') return undefined;
+    let vivo = true;
     setErro('');
-    if (aba === 'pedidos') api('/api/admin/pedidos').then(setPedidos).catch((err) => setErro(err.message));
-    if (aba === 'produtos') api('/api/admin/catalogo').then(setCatalogo).catch((err) => setErro(err.message));
-    if (aba === 'loja') api('/api/admin/configuracoes').then(setConfig).catch((err) => setErro(err.message));
+    setCarregandoAba(true);
+    const tratar = (err) => {
+      if (!vivo) return;
+      if (err.status === 401) {
+        setModo('login');
+        setErro('Sua sessão expirou. Entre de novo.');
+        return;
+      }
+      setErro(err.message);
+    };
+    const fim = () => { if (vivo) setCarregandoAba(false); };
+    if (aba === 'pedidos') {
+      api('/api/admin/pedidos').then((data) => {
+        if (!vivo) return;
+        const lista = Array.isArray(data) ? data : data?.pedidos;
+        if (!Array.isArray(lista)) {
+          setPedidos([]);
+          setErro('O painel não recebeu a lista de pedidos.');
+          return;
+        }
+        setPedidos(lista);
+        setAvisos(Array.isArray(data?.avisos) ? data.avisos : []);
+      }).catch(tratar).finally(fim);
+    } else if (aba === 'produtos') {
+      api('/api/admin/catalogo').then((data) => {
+        if (!vivo) return;
+        const products = Array.isArray(data?.products) ? data.products : null;
+        const categories = Array.isArray(data?.categories) ? data.categories : null;
+        if (!products || !categories) {
+          setErro('O painel não recebeu o catálogo.');
+          return;
+        }
+        setCatalogo({ products, categories });
+        setAvisos(Array.isArray(data.avisos) ? data.avisos : []);
+      }).catch(tratar).finally(fim);
+    } else {
+      api('/api/admin/configuracoes').then((data) => {
+        if (!vivo) return;
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+          setErro('O painel não recebeu os dados da loja.');
+          return;
+        }
+        setConfig(data);
+        setAvisos([]);
+      }).catch(tratar).finally(fim);
+    }
+    return () => { vivo = false; };
   }, [modo, aba]);
 
   const entrar = async (event) => {
@@ -343,12 +400,14 @@ export default function Painel() {
               ))}
             </div>
             {erro && <p className="mt-4 text-sm font-semibold text-cta" role="alert">{erro}</p>}
+            {avisos.map((texto) => <p key={texto} className="mt-3 border border-sand bg-white p-3 text-sm" role="status">{texto}</p>)}
             {aviso && <p className="mt-4 text-sm font-semibold text-green-800">{aviso}</p>}
+            {carregandoAba && <p className="mt-4">Carregando…</p>}
 
             {aba === 'pedidos' && (
               <div className="mt-6 grid gap-4">
-                {pedidos.length === 0 && <p>Nenhum pedido ainda.</p>}
-                {pedidos.map((pedido) => (
+                {!carregandoAba && pedidos.length === 0 && <p>Nenhum pedido ainda.</p>}
+                {(Array.isArray(pedidos) ? pedidos : []).map((pedido) => (
                   <article key={pedido.code} className="border border-sand bg-white p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <h2 className="font-semibold">{pedido.code}</h2>
