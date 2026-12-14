@@ -50,7 +50,7 @@ export default function Product() {
   }, [p]);
 
   if (status === 'loading') {
-    return <div className="container-x py-12"><div className="skeleton aspect-[4/5] max-w-xl animate-shimmer" /></div>;
+    return <div className="container-x py-12"><div className="skeleton aspect-[3/4] w-full max-w-[420px] animate-shimmer" /></div>;
   }
   if (status === 'offline') {
     return <div className="container-x py-16 text-center"><p>O catálogo ainda não está conectado ao banco da loja.</p></div>;

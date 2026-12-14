@@ -47,7 +47,7 @@ export default function Home() {
           </div>
         )}
         {status === 'error' && <p className="text-center">Não foi possível carregar as peças. Atualize a página em instantes.</p>}
-        {status === 'loading' && <div className="skeleton mx-auto aspect-[4/5] max-w-md animate-shimmer" />}
+        {status === 'loading' && <div className="skeleton mx-auto aspect-[3/4] w-full max-w-[420px] animate-shimmer" />}
         {status === 'ready' && !destaque && (
           <div className="mx-auto max-w-xl text-center">
             <h1 className="font-serif text-4xl md:text-5xl">Nenhuma peça à venda agora</h1>
@@ -55,11 +55,11 @@ export default function Home() {
           </div>
         )}
         {destaque && (
-          <div className="grid items-center gap-6 md:grid-cols-2 md:gap-10">
-            <div className="overflow-hidden bg-sand">
+          <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-12">
+            <div className="mx-auto aspect-[3/4] w-full max-h-[560px] max-w-[420px] bg-sand">
               {fotos[0]
-                ? <img src={fotos[0].url} alt={fotos[0].alt || destaque.nome} className="h-56 w-full object-cover md:h-80" fetchPriority="high" decoding="async" />
-                : <div className="flex h-56 items-center justify-center font-semibold md:h-80">Foto em breve</div>}
+                ? <img src={fotos[0].url} alt={fotos[0].alt || destaque.nome} className="h-full w-full object-contain object-center" fetchPriority="high" decoding="async" />
+                : <div className="flex h-full items-center justify-center font-semibold">Foto em breve</div>}
             </div>
             <div className="hero-fade max-w-xl">
               <p className="text-sm font-semibold uppercase tracking-[0.16em] text-cta">{destaque.categoria || 'Lisa La Belle'}</p>
@@ -84,10 +84,10 @@ export default function Home() {
           <h2 id="categorias-titulo" className="font-serif text-[1.35rem]">Categorias</h2>
           <div className="mt-4 flex flex-wrap gap-3">
             {categorias.map((cat) => (
-              <Link key={cat.slug} to={`/categoria/${cat.slug}`} className="group flex h-16 max-w-full items-center gap-3 overflow-hidden rounded border border-sand bg-white pr-4">
+              <Link key={cat.slug} to={`/categoria/${cat.slug}`} className="group flex max-h-24 items-center gap-3 rounded border border-sand bg-white pr-4">
                 {cat.imagem
-                  ? <img src={cat.imagem} alt="" className="h-16 w-16 object-cover transition duration-300 group-hover:scale-105" loading="lazy" decoding="async" />
-                  : <span className="flex h-16 w-16 items-center justify-center bg-sand text-sm">Foto</span>}
+                  ? <img src={cat.imagem} alt="" className="aspect-[3/4] h-20 w-auto bg-sand object-contain object-center" loading="lazy" decoding="async" />
+                  : <span className="flex aspect-[3/4] h-20 items-center justify-center bg-sand text-sm">Foto</span>}
                 <span className="font-semibold">{cat.nome}</span>
               </Link>
             ))}

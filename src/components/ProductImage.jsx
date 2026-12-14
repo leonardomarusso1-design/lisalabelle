@@ -19,7 +19,7 @@ export default function ProductImage({ product, color, view = 0, priority = fals
     <img
       src={photo.url}
       alt={photo.alt || `${product.nome}${color ? `, cor ${color}` : ''}`}
-      className="h-full w-full object-cover object-[50%_20%]"
+      className="h-full w-full bg-sand object-contain object-center"
       fetchPriority={priority ? 'high' : 'auto'}
       decoding="async"
       loading={priority ? 'eager' : 'lazy'}

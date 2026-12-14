@@ -28,7 +28,7 @@ export default function Gallery({ photos = [], nome }) {
 
   if (!photos?.length) {
     return (
-      <div className="flex aspect-[4/5] items-center justify-center bg-sand px-6 text-center" role="img" aria-label={`Foto de ${nome} em breve`}>
+      <div className="flex aspect-[3/4] w-full max-w-[420px] items-center justify-center bg-sand px-6 text-center" role="img" aria-label={`Foto de ${nome} em breve`}>
         <p className="font-semibold">Foto em breve</p>
       </div>
     );
@@ -76,7 +76,7 @@ export default function Gallery({ photos = [], nome }) {
             <img
               src={foto.url}
               alt={foto.alt || nome}
-              className="h-72 w-full object-cover sm:h-96"
+              className="aspect-[3/4] w-full bg-sand object-contain object-center"
               draggable="false"
               decoding="async"
               loading={index === 0 ? 'eager' : 'lazy'}
@@ -93,7 +93,7 @@ export default function Gallery({ photos = [], nome }) {
       <div className="hidden gap-3 md:flex md:flex-row-reverse md:items-start">
         <button
           type="button"
-          className="zoom-frame relative h-[28rem] max-h-[70vh] w-full bg-sand"
+          className="relative mx-auto aspect-[3/4] w-full max-h-[560px] max-w-[420px] bg-sand"
           onMouseMove={zoomMove}
           onClick={() => setOpen(true)}
           aria-label={`Ampliar foto ${active + 1} de ${photos.length}`}
@@ -101,7 +101,7 @@ export default function Gallery({ photos = [], nome }) {
           <img
             src={atual.url}
             alt={atual.alt || nome}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain object-center"
             decoding="async"
             fetchPriority="high"
           />
@@ -115,9 +115,9 @@ export default function Gallery({ photos = [], nome }) {
                 onClick={() => setActive(index)}
                 aria-label={`Ver foto ${index + 1}`}
                 aria-current={active === index}
-                className={`aspect-[4/5] overflow-hidden bg-sand ${active === index ? 'ring-2 ring-cta ring-offset-2' : ''}`}
+                className={`aspect-[3/4] overflow-hidden bg-sand ${active === index ? 'ring-2 ring-cta ring-offset-2' : ''}`}
               >
-                <img src={foto.url} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
+                <img src={foto.url} alt="" className="h-full w-full object-contain object-center" loading="lazy" decoding="async" />
               </button>
             ))}
           </div>
