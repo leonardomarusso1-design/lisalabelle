@@ -43,8 +43,8 @@ export default function CartDrawer() {
             <ul className="flex-1 divide-y divide-sand overflow-y-auto px-4 md:px-6">
               {items.map((it) => (
                 <li key={it.key} className="flex gap-3 py-4">
-                  <Link to={`/produto/${it.sku}`} onClick={() => setOpen(false)} className="block h-24 w-20 shrink-0 overflow-hidden bg-sand">
-                    {it.imagem ? <img src={it.imagem} alt="" className="h-full w-full object-cover" /> : null}
+                  <Link to={`/produto/${it.sku}`} onClick={() => setOpen(false)} className="block aspect-[3/4] h-24 w-auto shrink-0 bg-sand">
+                    {it.imagem ? <img src={it.imagem} alt="" className="h-full w-full object-contain object-center" /> : null}
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <p className="line-clamp-2 text-sm font-semibold">{it.nome}</p>
