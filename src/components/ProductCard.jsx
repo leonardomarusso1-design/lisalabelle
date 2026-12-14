@@ -8,7 +8,7 @@ import { photosFor, totalStock } from '../lib/variants';
 export function ProductCardSkeleton() {
   return (
     <div>
-      <div className="skeleton aspect-[4/5] animate-shimmer" />
+      <div className="skeleton h-44 animate-shimmer sm:h-56" />
       <div className="skeleton mt-3 h-5 w-3/4 animate-shimmer" />
       <div className="skeleton mt-2 h-5 w-1/3 animate-shimmer" />
     </div>
@@ -27,12 +27,12 @@ export default function ProductCard({ product, index = 0 }) {
     <Reveal delay={(index % 4) * 60}>
       <article className="group">
         <Link to={`/produto/${product.slug}`} className="block">
-          <div className="relative aspect-[4/5] overflow-hidden bg-sand">
+          <div className="relative h-44 overflow-hidden bg-sand sm:h-56">
             {capa && (
               <img
                 src={capa.url}
                 alt={capa.alt || product.nome}
-                className={`h-full w-full object-cover transition-opacity duration-300 ${segunda ? 'group-hover:opacity-0' : ''} ${esgotado ? 'opacity-60' : ''}`}
+                className={`h-full w-full object-cover transition duration-300 group-hover:scale-105 ${segunda ? 'group-hover:opacity-0' : ''} ${esgotado ? 'opacity-60' : ''}`}
                 loading={index < 2 ? 'eager' : 'lazy'}
                 decoding="async"
               />

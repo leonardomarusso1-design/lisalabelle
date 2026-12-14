@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import ProductCard, { ProductCardSkeleton } from '../components/ProductCard';
+import Reveal from '../components/Reveal';
 import Seo from '../components/Seo';
 import Faq from '../components/Faq';
 import TrustBar from '../components/TrustBar';
@@ -38,7 +39,7 @@ export default function Home() {
         }}
       />
 
-      <section className="container-x py-10 md:py-16">
+      <section className="container-x py-6 md:py-10">
         {status === 'offline' && (
           <div className="mx-auto max-w-xl text-center">
             <h1 className="font-serif text-4xl md:text-5xl">Lisa La Belle</h1>
@@ -54,31 +55,20 @@ export default function Home() {
           </div>
         )}
         {destaque && (
-          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-            <div className="grid gap-3 md:h-[640px] md:grid-cols-3">
-              <div className="aspect-[4/5] overflow-hidden bg-sand md:col-span-2 md:aspect-auto md:h-full">
-                {fotos[0]
-                  ? <img src={fotos[0].url} alt={fotos[0].alt || destaque.nome} className="h-full w-full object-cover" fetchPriority="high" decoding="async" />
-                  : <div className="flex h-full items-center justify-center font-semibold">Foto em breve</div>}
-              </div>
-              {fotos.length > 1 && (
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-1 md:grid-rows-2">
-                  {fotos.slice(1, 3).map((foto) => (
-                    <div key={foto.url} className="aspect-[4/5] overflow-hidden bg-sand md:aspect-auto md:h-full">
-                      <img src={foto.url} alt={foto.alt || ''} className="h-full w-full object-cover" loading="lazy" decoding="async" />
-                    </div>
-                  ))}
-                </div>
-              )}
+          <div className="grid items-center gap-6 md:grid-cols-2 md:gap-10">
+            <div className="overflow-hidden bg-sand">
+              {fotos[0]
+                ? <img src={fotos[0].url} alt={fotos[0].alt || destaque.nome} className="h-56 w-full object-cover md:h-80" fetchPriority="high" decoding="async" />
+                : <div className="flex h-56 items-center justify-center font-semibold md:h-80">Foto em breve</div>}
             </div>
-            <div className="max-w-xl">
+            <div className="hero-fade max-w-xl">
               <p className="text-sm font-semibold uppercase tracking-[0.16em] text-cta">{destaque.categoria || 'Lisa La Belle'}</p>
-              <h1 className="mt-3 font-serif text-4xl md:text-5xl">{tituloHero(destaque)}</h1>
-              <p className="mt-4 text-lg text-muted">{textoHero(destaque)}</p>
-              <p className="mt-6 font-serif text-3xl">{moneyFromCents(destaque.precoCentavos)}</p>
-              <p className="mt-2 text-muted">Parcele no cartão no checkout da InfinitePay.</p>
-              <div className="mt-8">
-                <Link to={`/produto/${destaque.slug}`} className="btn-cta min-h-14 px-10 text-lg">
+              <h1 className="mt-2 font-serif text-[1.75rem] leading-tight md:text-[2.15rem]">{tituloHero(destaque)}</h1>
+              <p className="mt-3 text-muted">{textoHero(destaque)}</p>
+              <p className="mt-4 font-serif text-[1.5rem]">{moneyFromCents(destaque.precoCentavos)}</p>
+              <p className="mt-1 text-muted">Parcele no cartão no checkout da InfinitePay.</p>
+              <div className="mt-5">
+                <Link to={`/produto/${destaque.slug}`} className="btn-cta">
                   Comprar agora <ArrowIcon width={18} height={18} />
                 </Link>
               </div>
@@ -90,36 +80,34 @@ export default function Home() {
       <TrustBar />
 
       {categorias.length > 0 && (
-        <section className="container-x py-14 md:py-20" aria-labelledby="categorias-titulo">
-          <h2 id="categorias-titulo" className="font-serif text-3xl">Categorias</h2>
-          <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
+        <Reveal as="section" className="container-x py-8 md:py-10" >
+          <h2 id="categorias-titulo" className="font-serif text-[1.35rem]">Categorias</h2>
+          <div className="mt-4 flex flex-wrap gap-3">
             {categorias.map((cat) => (
-              <Link key={cat.slug} to={`/categoria/${cat.slug}`} className="group block">
-                <div className="aspect-[4/5] overflow-hidden bg-sand">
-                  {cat.imagem
-                    ? <img src={cat.imagem} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" decoding="async" />
-                    : <div className="flex h-full items-center justify-center font-semibold">Foto em breve</div>}
-                </div>
-                <p className="mt-3 font-serif text-2xl">{cat.nome}</p>
+              <Link key={cat.slug} to={`/categoria/${cat.slug}`} className="group flex h-16 max-w-full items-center gap-3 overflow-hidden rounded border border-sand bg-white pr-4">
+                {cat.imagem
+                  ? <img src={cat.imagem} alt="" className="h-16 w-16 object-cover transition duration-300 group-hover:scale-105" loading="lazy" decoding="async" />
+                  : <span className="flex h-16 w-16 items-center justify-center bg-sand text-sm">Foto</span>}
+                <span className="font-semibold">{cat.nome}</span>
               </Link>
             ))}
           </div>
-        </section>
+        </Reveal>
       )}
 
-      <section className="container-x pb-14 md:pb-20" aria-labelledby="destaques-titulo">
-        <h2 id="destaques-titulo" className="font-serif text-3xl">À venda</h2>
+      <Reveal as="section" className="container-x pb-10 md:pb-14">
+        <h2 id="destaques-titulo" className="font-serif text-[1.35rem]">À venda</h2>
         {status === 'loading' && (
           <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 4 }, (_, i) => <ProductCardSkeleton key={i} />)}
           </div>
         )}
         {status === 'ready' && products.length > 0 && (
-          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
             {products.map((product, index) => <ProductCard key={product.slug} product={product} index={index} />)}
           </div>
         )}
-      </section>
+      </Reveal>
 
       <div className="container-x py-6 md:py-10">
         <Faq />
