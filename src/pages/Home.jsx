@@ -1,221 +1,274 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import ProductImage from '../components/ProductImage';
 import ProductCard, { ProductCardSkeleton } from '../components/ProductCard';
 import Reveal from '../components/Reveal';
 import Seo from '../components/Seo';
-import Marquee from '../components/Marquee';
 import TrustBar from '../components/TrustBar';
-import Faq from '../components/Faq';
-import {
-  ArrowIcon, HeartIcon, LockIcon, RefreshIcon, StarIcon, TruckIcon,
-} from '../components/Icons';
+import Marquee from '../components/Marquee';
+import { ArrowIcon } from '../components/Icons';
 import { useProducts } from '../context/ProductsContext';
-import { catSlug, money } from '../lib/format';
-import { BANNER, CATEGORY_LOOK, FEATURED_SKUS, HERO_COLOR, HERO_SKU, KIT, KIT_PRONTO, MARQUEE_ITEMS, SITE_URL } from '../config';
+import { STORE_DESCRIPTION, STORE_NAME } from '../config';
+import { fotoProps } from '../lib/fotos';
 
-const VANTAGENS = [
-  { Icon: HeartIcon, titulo: 'Escolha certa', texto: 'Peças versáteis para vários momentos.' },
-  { Icon: RefreshIcon, titulo: 'Tamanhos P a GG', texto: 'Opções para diferentes corpos.' },
-  { Icon: TruckIcon, titulo: 'Envio para todo o Brasil', texto: 'Receba sem sair de casa.' },
-  { Icon: LockIcon, titulo: 'Compra tranquila', texto: 'Sacola salva neste aparelho.' },
+const FAIXA = [
+  'Black Friday',
+  'Kits de shorts',
+  'Pix e cartão',
+  'Envio para todo o Brasil',
+  'Estoque limitado',
 ];
 
-export default function Home() {
-  const { products, bySku, status, categorias } = useProducts();
-  const hero = bySku[HERO_SKU] || products[0];
-  const featured = FEATURED_SKUS.map((s) => bySku[s]).filter(Boolean);
-  const showcase = (featured.length ? featured : products).slice(0, 12);
-  const de = money(KIT.qtd * (bySku[KIT.sku]?.preco ?? 0));
+const SLOTS = [
+  { nome: 'Shorts', slug: 'shorts' },
+  { nome: 'Feminino', slug: 'feminino' },
+  { nome: 'Masculino', slug: 'masculino' },
+  { nome: 'Camisolas', slug: 'camisolas' },
+  { nome: 'Joias', slug: 'joias' },
+  { nome: 'Kits', slug: 'kits' },
+];
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: 'Lisa La Belle',
-    description: 'Vestuário feminino e masculino: conjuntos, shorts, camisetas e peças versáteis para o dia a dia.',
-    inLanguage: 'pt-BR',
-    ...(SITE_URL ? { url: SITE_URL } : {}),
-  };
+const HERO = '/fotos/camisolas/longa-vermelha-m-1.webp';
+const EDITORIAL = '/fotos/camisolas/curta-preta-m-1.webp';
+const CAPA_CAMISOLAS = '/fotos/camisolas/curta-rosa-p-1.webp';
+
+function Foto({ src, alt, className, priority = false }) {
+  return (
+    <img
+      {...fotoProps(src)}
+      alt={alt}
+      className={className}
+      decoding="async"
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'}
+    />
+  );
+}
+
+export default function Home() {
+  const { products, status, categorias } = useProducts();
+  const camisolas = products.filter((item) => item.categoriaSlug === 'camisolas');
+  const cards = SLOTS.map((slot) => {
+    const real = categorias.find((cat) => cat.slug === slot.slug);
+    const fotoEditorial = slot.slug === 'camisolas' ? CAPA_CAMISOLAS : '';
+    return {
+      ...slot,
+      imagem: slot.slug === 'camisolas' ? fotoEditorial : (real?.imagem || ''),
+      emBreve: !real,
+      to: `/categoria/${slot.slug}`,
+    };
+  });
 
   return (
     <>
       <Seo
-        image={BANNER.src}
-        jsonLd={jsonLd}
-        description="Conjuntos, shorts, camisetas e vestidos para o dia a dia. Black Friday: kit com 3 shorts por R$ 67,90. Tamanhos P a GG."
+        title="Vista o seu ritmo"
+        description={STORE_DESCRIPTION}
+        image={HERO}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'OnlineStore',
+          name: STORE_NAME,
+          description: STORE_DESCRIPTION,
+          inLanguage: 'pt-BR',
+        }}
       />
 
-      {/* BANNER PANORÂMICO — largura total sem cortes */}
-      <section aria-label="Oferta Black Friday" className="bg-dark-luxury">
-        <Link to="/kits" className="group relative block w-full overflow-hidden">
-          <img
-            src={BANNER.src}
-            alt={BANNER.alt}
-            width="1920"
-            height="480"
-            className="block w-full h-auto max-h-[460px] object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.015]"
-            fetchpriority="high"
-          />
-          <span className="absolute bottom-5 right-6 hidden items-center gap-2 rounded-sm bg-cream/95 px-6 py-3 text-xs font-bold uppercase tracking-wider text-ink shadow-xl backdrop-blur-sm transition-all duration-300 group-hover:-translate-y-1 md:inline-flex">
-            Ver oferta do Kit <ArrowIcon width={16} height={16} />
-          </span>
-        </Link>
-        <div className="border-t border-cream/10 bg-black/40 py-3.5 text-cream">
-          <div className="container-x flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm md:text-base">
-              🔥 Oferta Especial: Kit com 3 shorts tactel por <strong className="text-[#F0C079] font-bold">{money(KIT.preco)}</strong>
-              <span className="ml-2 text-xs text-cream/60 line-through md:text-sm">de {de}</span>
-              <span className="ml-2 inline-block rounded bg-cta/90 px-2 py-0.5 text-xs font-semibold text-cream">29% OFF</span>
-            </p>
-            <div className="flex items-center gap-3">
-              <Link to="/kits" className="btn-cta w-full text-xs py-2.5 px-5 sm:w-auto">Aproveitar oferta <ArrowIcon width={16} height={16} /></Link>
-              <Link to="/kits/montar" className="btn-ghost hidden border-cream/40 text-cream text-xs py-2.5 px-4 hover:bg-cream hover:text-ink md:inline-flex">Montar meu kit</Link>
+      <Marquee items={FAIXA} className="bg-ink py-2 text-sm text-cream" />
+
+      <section className="container-x py-6 md:py-10">
+        {status === 'offline' && (
+          <p className="mb-6 text-center text-muted">O catálogo fica no banco da loja e ainda não está conectado neste ambiente.</p>
+        )}
+        {status === 'error' && <p className="mb-6 text-center">Não foi possível carregar as peças. Atualize a página em instantes.</p>}
+        <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-12">
+          <div className="order-2 max-w-xl lg:order-1">
+            <h1 className="font-serif text-4xl leading-tight md:text-5xl">Vista o seu ritmo.</h1>
+            <p className="mt-4 text-lg text-muted">Peças versáteis, confortáveis e fáceis de combinar para a vida real.</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link to="/produtos" className="btn-cta">Comprar agora <ArrowIcon width={18} height={18} /></Link>
+              <Link to="/categoria/camisolas" className="btn-ghost">Conhecer a coleção</Link>
             </div>
+            <p className="mt-5 text-sm text-muted">Curadoria real · Compra segura · Envio nacional</p>
+          </div>
+          <div className="order-1 flex h-[58vh] items-center justify-center md:h-[68vh] lg:order-2">
+            <Foto
+              src={HERO}
+              alt="Modelo veste a camisola longa vermelha, peça inteira à mostra."
+              className="h-full w-full object-contain"
+              priority
+            />
           </div>
         </div>
       </section>
 
-      <Marquee items={MARQUEE_ITEMS} className="border-y border-cream/10 bg-rose-gradient py-2.5 font-semibold text-cream shadow-sm" />
-
-      {/* HERO */}
-      <section className="bg-luxury-gradient border-b border-sand/60 pt-8 pb-6 md:pt-14 md:pb-10">
-        <div className="container-x">
-        <div className="grid-12 items-center gap-y-8 pb-4 md:pb-8">
-          <div className="order-2 col-span-12 lg:order-1 lg:col-span-6">
-            <div className="hero-fade max-w-xl">
-              <span className="inline-block rounded-full bg-cta/15 px-3 py-1 text-xs font-bold uppercase tracking-widest text-cta">Coleção Lisa La Belle</span>
-              <h1 className="mt-4 text-3xl font-serif md:text-4xl lg:text-5xl">Roupa que veste bem e acompanha seu dia inteiro.</h1>
-              <p className="mt-4 text-lg leading-relaxed text-ink/80">Conjuntos, básicos, croppeds e camisetas em tecidos premium: Viscolycra, Ribana, Helanca e Tactel nos tamanhos P ao GG.</p>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <Link to="/produtos" className="btn-cta">Ver coleção completa <ArrowIcon width={20} height={20} /></Link>
-                <Link to="/kits" className="btn-ghost">Ver kits com desconto</Link>
-              </div>
-              <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-sand pt-4 text-sm text-ink/75">
-                <span className="flex items-center gap-1.5"><span className="font-bold text-cta">✓</span> Pronta entrega</span>
-                <span className="flex items-center gap-1.5"><span className="font-bold text-cta">✓</span> Envio para todo o Brasil</span>
-                <span className="flex items-center gap-1.5"><span className="font-bold text-cta">✓</span> 1ª troca grátis em até 7 dias</span>
-              </div>
-            </div>
-          </div>
-          <div className="order-1 col-span-12 lg:order-2 lg:col-span-6">
-            <div className="group relative mx-auto aspect-[4/5] w-full max-w-[480px] overflow-hidden rounded-sm bg-sand shadow-md">
-              {hero ? <div className="h-full w-full hover-zoom"><ProductImage product={hero} color={HERO_COLOR} priority /></div> : <div className="skeleton h-full w-full animate-shimmer" />}
-              <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded bg-cream/95 px-3.5 py-2 font-semibold text-ink shadow-md">
-                <StarIcon width={16} height={16} className="text-cta" />
-                {hero?.nome || 'Peça em destaque'}
+      <Reveal as="section" className="container-x py-2 md:py-4" aria-labelledby="categorias-titulo">
+        <h2 id="categorias-titulo" className="font-serif text-2xl">Categorias</h2>
+        <div className="mt-4 flex gap-3 overflow-x-auto pb-2 snap-x">
+          {cards.map((card) => (
+            <Link
+              key={card.slug}
+              to={card.to}
+              className="card-lift flex h-16 shrink-0 snap-start items-center gap-2 rounded-2xl border border-sand bg-white px-3"
+            >
+              {card.imagem
+                ? <Foto src={card.imagem} alt="" className="h-12 w-9 rounded-lg bg-cream object-contain" />
+                : null}
+              <span className="leading-tight">
+                <span className="block font-semibold whitespace-nowrap">{card.nome}</span>
+                {card.emBreve ? <span className="text-xs text-muted">Em breve</span> : null}
               </span>
-            </div>
-          </div>
-        </div>
-        </div>
-      </section>
-
-      {/* VANTAGENS */}
-      <section className="container-x py-8 md:py-10">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {VANTAGENS.map(({ Icon, titulo, texto }, i) => (
-            <Reveal key={titulo} delay={i * 60}>
-              <div className="group h-full border border-sand bg-white/60 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-cta hover:shadow-md md:p-5">
-                <Icon width={26} height={26} className="text-cta transition-transform duration-300 group-hover:scale-110" />
-                <p className="mt-3 font-semibold">{titulo}</p>
-                <p className="text-ink/75">{texto}</p>
-              </div>
-            </Reveal>
+            </Link>
           ))}
         </div>
-      </section>
+      </Reveal>
 
-      {/* CATEGORIAS */}
-      <section className="container-x py-8 md:py-12">
-        <Reveal>
-          <div className="mx-auto mb-8 max-w-2xl text-center">
-            <h2 className="section-title">Compre por categoria</h2>
-            <p className="mt-2 text-ink/70">Encontre o caimento perfeito para você em nossas linhas exclusivas.</p>
-          </div>
-        </Reveal>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {(status === 'ready' ? categorias : ['Feminino', 'Masculino']).map((cat, i) => {
-            const items = products.filter((p) => p.categoria === cat);
-            const look = CATEGORY_LOOK[cat];
-            const rep = (look && bySku[look.sku]) || items[0];
-            const cor = look?.cor || rep?.cores[Math.min(2, (rep?.cores.length || 1) - 1)];
-            return (
-              <Reveal key={cat} delay={i * 80}>
-                <Link to={`/categoria/${catSlug(cat)}`} className="group relative block aspect-[4/3] overflow-hidden rounded-sm bg-sand shadow-sm transition-shadow hover:shadow-md">
-                  <div className="h-full w-full hover-zoom">
-                    {rep ? <ProductImage product={rep} color={cor} /> : <div className="skeleton h-full w-full animate-shimmer" />}
-                  </div>
-                  <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-ink/85 via-ink/30 to-transparent p-6 text-cream">
-                    <p className="font-serif text-2xl font-bold">{cat}</p>
-                    <p className="mt-1 text-sm text-cream/80">{items.length} modelos disponíveis · P a GG</p>
-                    <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[#F0C079] group-hover:underline">
-                      Explorar categoria →
-                    </span>
-                  </div>
-                </Link>
-              </Reveal>
-            );
-          })}
-          {/* Card 3: Kits Promocionais */}
-          <Reveal delay={160}>
-            <Link to="/kits" className="group relative block aspect-[4/3] overflow-hidden rounded-sm bg-sand shadow-sm transition-shadow hover:shadow-md">
-              <div className="h-full w-full hover-zoom">
-                <img src={KIT_PRONTO.imagem} alt="Kits Promocionais" className="h-full w-full object-cover" />
-              </div>
-              <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-ink/85 via-ink/30 to-transparent p-6 text-cream">
-                <span className="mb-1 inline-block w-fit rounded bg-cta px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-cream">Econômico</span>
-                <p className="font-serif text-2xl font-bold">Kits & Combos</p>
-                <p className="mt-1 text-sm text-cream/80">3 Shorts por {money(KIT.preco)} · 29% OFF</p>
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[#F0C079] group-hover:underline">
-                  Montar ou escolher kit →
-                </span>
-              </div>
-            </Link>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* VITRINE */}
-      <section className="container-x py-6 md:py-10">
+      <Reveal as="section" className="container-x py-8 md:py-12">
         <div className="flex items-end justify-between gap-4">
-          <Reveal><h2 className="section-title">Em destaque</h2></Reveal>
-          <Link to="/produtos" className="inline-flex min-h-[44px] items-center gap-1 font-semibold text-cta transition-colors hover:text-ink">Ver todas <ArrowIcon width={18} height={18} /></Link>
+          <h2 id="destaques-titulo" className="font-serif text-3xl">À venda</h2>
+          <Link to="/produtos" className="font-semibold text-cta underline">Ver tudo</Link>
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 md:gap-x-5">
-          {status === 'ready'
-            ? showcase.map((p, i) => <ProductCard key={p.sku} product={p} index={i} />)
-            : Array.from({ length: 8 }, (_, i) => <ProductCardSkeleton key={i} />)}
-        </div>
-      </section>
-
-      {/* OFERTA EM DESTAQUE */}
-      <section className="container-x py-8 md:py-12">
-        <Reveal>
-          <div className="grid gap-6 bg-ink p-6 text-cream md:grid-cols-[1.2fr_1fr] md:items-center md:p-10">
-            <div>
-              <p className="font-semibold uppercase tracking-widest text-[#F0C079]">Black Friday</p>
-              <h2 className="mt-2 text-2xl md:text-3xl">3 shorts, um preço que vale a pena.</h2>
-              <p className="mt-3 max-w-xl text-cream/80">Escolha o kit pronto verde, preto e cinza ou monte o seu com as cores que você mais gosta.</p>
-              <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                <Link to="/kits" className="btn-cta">Ver kit pronto <ArrowIcon width={20} height={20} /></Link>
-                <Link to="/kits/montar" className="btn-ghost border-cream text-cream hover:bg-cream hover:text-ink">Montar meu kit</Link>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {['Verde Bandeira', 'Preto', 'Chumbo'].map((cor, i) => (
-                <div key={cor} className="aspect-[3/4] overflow-hidden bg-white/5">
-                  {bySku[KIT.sku] ? <ProductImage product={bySku[KIT.sku]} color={cor} view={i === 1 ? 1 : 0} /> : null}
-                </div>
-              ))}
-            </div>
+        {status === 'loading' && (
+          <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {Array.from({ length: 4 }, (_, i) => <ProductCardSkeleton key={i} />)}
           </div>
-        </Reveal>
+        )}
+        {status === 'ready' && products.length > 0 && (
+          <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
+            {products.map((product, index) => <ProductCard key={product.slug} product={product} index={index} />)}
+          </div>
+        )}
+        {status === 'ready' && products.length === 0 && (
+          <p className="mt-6 text-muted">Nenhuma peça publicada agora.</p>
+        )}
+      </Reveal>
+
+      <section className="bg-ink text-cream" aria-labelledby="black-friday">
+        <div className="container-x grid gap-6 py-10 md:grid-cols-[1.4fr_1fr] md:py-12">
+          <div>
+            <p className="text-sm font-semibold tracking-[0.18em] text-gold">Temporada</p>
+            <h2 id="black-friday" className="mt-2 font-serif text-4xl text-cream">Black Friday</h2>
+            <p className="mt-3 max-w-xl text-cream/85">Campanha da temporada, com fundo escuro e detalhe dourado. As peças e os preços continuam os do catálogo. O pagamento segue no checkout da InfinitePay.</p>
+          </div>
+          <div className="flex items-end">
+            <Link to="/categoria/shorts" className="btn-cta bg-gold text-ink hover:bg-cream">Ver os shorts</Link>
+          </div>
+        </div>
       </section>
 
       <TrustBar />
 
-      <div className="container-x py-10 md:py-14">
-        <Faq />
-      </div>
+      <Reveal as="section" className="container-x py-10 md:py-14">
+        <div className="grid items-center gap-8 lg:grid-cols-2">
+          <div className="order-2 lg:order-1">
+            <h2 className="font-serif text-4xl leading-tight">Menos complicação. Mais você.</h2>
+            <p className="mt-4 text-lg text-muted">A curadoria fica nas peças simples, versáteis e fáceis de vestir. Short, camisola, conjunto: o que está à venda aparece com foto, tamanho e preço reais.</p>
+          </div>
+          <div className="order-1 flex h-[60vh] items-center justify-center lg:order-2">
+            <Foto
+              src={EDITORIAL}
+              alt="Modelo veste o conjunto curto preto, blusinha de renda e shortinho."
+              className="h-full w-full object-contain"
+            />
+          </div>
+        </div>
+      </Reveal>
+
+      <Reveal as="section" className="container-x pb-10 md:pb-14">
+        <h2 className="font-serif text-3xl">Coleções</h2>
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          <article className="card-lift overflow-hidden rounded-2xl border border-sand bg-white">
+            <Foto
+              src={CAPA_CAMISOLAS}
+              alt="Conjunto curto rosa pink, blusinha de renda e shortinho."
+              className="h-56 w-full bg-cream object-contain md:h-64"
+            />
+            <div className="p-4">
+              <h3 className="font-serif text-2xl">Camisolas</h3>
+              <p className="mt-1 text-muted">{camisolas.length ? `${camisolas.length} peças publicadas, cada uma no seu tamanho.` : 'As peças entram no catálogo quando a loja publicar.'}</p>
+              <Link to="/categoria/camisolas" className="mt-3 inline-flex min-h-11 items-center font-semibold text-cta">Ver camisolas</Link>
+            </div>
+          </article>
+          <article className="card-lift flex flex-col justify-between rounded-2xl border border-sand bg-white p-5">
+            <div>
+              <h3 className="font-serif text-2xl">Joias</h3>
+              <p className="mt-2 text-muted">Em breve. As fotos e os dados chegam pelo painel, sem preço inventado.</p>
+            </div>
+            <p className="mt-6 text-sm font-semibold uppercase tracking-wide text-gold">Em breve</p>
+          </article>
+          <article className="card-lift rounded-2xl border border-sand bg-white p-5">
+            <h3 className="font-serif text-2xl">Novidades</h3>
+            <ul className="mt-3 space-y-2">
+              {products.slice(0, 4).map((product) => (
+                <li key={product.slug}>
+                  <Link to={`/produto/${product.slug}`} className="inline-flex min-h-11 items-center font-semibold hover:text-cta">{product.nome}</Link>
+                </li>
+              ))}
+              {products.length === 0 && <li className="text-muted">Assim que houver peça publicada, ela aparece aqui.</li>}
+            </ul>
+          </article>
+        </div>
+      </Reveal>
+
+      <Newsletter />
     </>
+  );
+}
+
+function Newsletter() {
+  const [email, setEmail] = useState('');
+  const [estado, setEstado] = useState('');
+  const [mensagem, setMensagem] = useState('');
+
+  const enviar = async (event) => {
+    event.preventDefault();
+    setEstado('enviando');
+    setMensagem('');
+    try {
+      const res = await fetch('/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setEstado('erro');
+        setMensagem(data.erro || 'Não foi possível guardar o e-mail.');
+        return;
+      }
+      setEstado('ok');
+      setMensagem(data.mensagem || 'E-mail guardado.');
+      setEmail('');
+    } catch {
+      setEstado('erro');
+      setMensagem('Não foi possível guardar o e-mail.');
+    }
+  };
+
+  return (
+    <section className="border-t border-sand bg-white">
+      <div className="container-x grid gap-6 py-10 md:grid-cols-2 md:items-center md:py-12">
+        <div>
+          <h2 className="font-serif text-3xl">Novidades bonitas, sem excesso.</h2>
+          <p className="mt-2 text-muted">Deixe o e-mail se quiser saber quando a loja publicar peça nova. A lista só guarda o endereço.</p>
+        </div>
+        <form onSubmit={enviar} className="flex flex-col gap-3 sm:flex-row">
+          <label className="sr-only" htmlFor="newsletter-email">E-mail</label>
+          <input
+            id="newsletter-email"
+            type="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="seu e-mail"
+            autoComplete="email"
+            className="min-h-11 flex-1 border border-sand bg-cream px-3"
+          />
+          <button type="submit" className="btn-cta" disabled={estado === 'enviando'}>
+            {estado === 'enviando' ? 'Guardando…' : 'Quero receber'}
+          </button>
+        </form>
+        {mensagem && <p className="md:col-start-2" role="status">{mensagem}</p>}
+      </div>
+    </section>
   );
 }
