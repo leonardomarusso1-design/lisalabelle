@@ -6,13 +6,15 @@ import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
 import BagToast from './components/BagToast';
 import WhatsAppButton from './components/WhatsAppButton';
+import MobileCartBar from './components/MobileCartBar';
+import { useCart } from './context/CartContext';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
 import Product from './pages/Product';
 import NotFound from './pages/NotFound';
 import Checkout from './pages/Checkout';
 import Pedido, { PedidoRetorno } from './pages/Pedido';
-import { Contato, Frete, Privacidade, Trocas } from './pages/Institucionais';
+import { Contato, Frete, Privacidade, Termos, Trocas } from './pages/Institucionais';
 import Suporte from './pages/Suporte';
 import Conta from './pages/Conta';
 import Painel from './pages/Painel';
@@ -26,6 +28,8 @@ function ScrollToTop() {
 export default function App() {
   const { pathname } = useLocation();
   const painel = pathname.startsWith('/painel');
+  const { count } = useCart();
+  const reservaSacola = !painel && count > 0 && !pathname.startsWith('/produto/') && !pathname.startsWith('/checkout');
 
   return (
     <>
@@ -37,7 +41,7 @@ export default function App() {
       )}
       {!painel && <AnnouncementBar />}
       {!painel && <Header />}
-      <main id="conteudo">
+      <main id="conteudo" className={reservaSacola ? 'pb-16 md:pb-0' : ''}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/produtos" element={<Catalog />} />
@@ -49,6 +53,7 @@ export default function App() {
           <Route path="/trocas" element={<Trocas />} />
           <Route path="/frete" element={<Frete />} />
           <Route path="/privacidade" element={<Privacidade />} />
+          <Route path="/termos" element={<Termos />} />
           <Route path="/contato" element={<Contato />} />
           <Route path="/suporte" element={<Suporte />} />
           <Route path="/conta" element={<Conta />} />
@@ -59,6 +64,7 @@ export default function App() {
       {!painel && <Footer />}
       {!painel && <BagToast />}
       {!painel && <CartDrawer />}
+      {!painel && <MobileCartBar />}
       {!painel && <WhatsAppButton />}
     </>
   );

@@ -4,12 +4,13 @@ export default {
   theme: {
     extend: {
       colors: {
-        cream: '#FAF8F6',
-        ink: '#1A1816',
-        brand: '#C97B63',
+        cream: '#F7F3ED',
+        ink: '#1E1B19',
+        brand: '#A85A42',
         cta: '#A85A42',
-        sand: '#E8E2DC',
-        muted: '#3F3833',
+        sand: '#D8C9B7',
+        gold: '#B99558',
+        muted: '#4A433E',
       },
       fontFamily: {
         serif: ['"Fraunces Variable"', 'Georgia', 'serif'],

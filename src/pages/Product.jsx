@@ -30,9 +30,11 @@ export default function Product() {
   useEffect(() => {
     if (!p) return;
     const inicial = {};
-    if (p.opcoes.includes('Cor')) {
-      const cor = (p.valores.Cor || []).find((valor) => isValueAvailable(p.variantes, p.opcoes, {}, 'Cor', valor));
-      if (cor) inicial.Cor = cor;
+    for (const opcao of p.opcoes) {
+      const valores = p.valores?.[opcao] || [];
+      const escolhido = valores.find((valor) => isValueAvailable(p.variantes, p.opcoes, inicial, opcao, valor));
+      if (!escolhido) continue;
+      if (opcao === 'Cor' || valores.length === 1) inicial[opcao] = escolhido;
     }
     setSelecionado(inicial);
     setErr('');
@@ -125,9 +127,10 @@ export default function Product() {
     },
   };
 
+  const tamanhos = p?.valores?.Tamanho || [];
   const botao = (
-    <button type="button" onClick={addToBag} className="btn-cta w-full" disabled={Boolean(variant && variant.estoque <= 0)}>
-      {added ? 'Na sacola' : `Adicionar à sacola · ${moneyFromCents(preco)}`}
+    <button type="button" onClick={addToBag} className="btn-cta w-full" disabled={Boolean(variant && variant.estoque <= 0) || !emEstoque}>
+      {added ? 'Na sacola' : (!emEstoque ? 'Indisponível' : `Adicionar à sacola · ${moneyFromCents(preco)}`)}
     </button>
   );
 
@@ -148,8 +151,11 @@ export default function Product() {
 
           <div>
             {p.categoria && <p className="text-sm font-semibold uppercase tracking-[0.16em] text-cta">{p.categoria}</p>}
-            <h1 className="mt-1 font-serif text-[1.5rem] leading-tight md:text-[1.75rem]">{p.nome}</h1>
-            <p className="mt-3 font-serif text-[1.5rem]">{moneyFromCents(preco)}</p>
+            <h1 className="mt-1 font-serif text-3xl leading-tight">{p.nome}</h1>
+            {tamanhos.length === 1 && (
+              <p className="mt-2 text-lg font-semibold">Tamanho {tamanhos[0]}. É o único tamanho desta peça.</p>
+            )}
+            <p className="mt-3 font-serif text-3xl">{moneyFromCents(preco)}</p>
             <p className="mt-2 text-muted">Parcele no cartão no checkout da InfinitePay.</p>
 
             {p.opcoes.map((opcao) => (
@@ -185,6 +191,7 @@ export default function Product() {
                         </button>
                       );
                     }
+                    const unicoValor = (p.valores[opcao] || []).length === 1;
                     return (
                       <button
                         key={valor}
@@ -193,7 +200,7 @@ export default function Product() {
                         aria-checked={ativo}
                         disabled={!disponivel}
                         onClick={() => escolher(opcao, valor)}
-                        className={`min-h-11 min-w-11 border px-4 font-semibold ${disponivel ? '' : 'cursor-not-allowed text-muted line-through'} ${ativo ? 'border-ink bg-ink text-cream' : 'border-ink/30 bg-white'}`}
+                        className={`min-h-11 min-w-11 border px-4 font-semibold ${disponivel ? '' : 'cursor-not-allowed text-muted'} ${!disponivel && !unicoValor ? 'line-through' : ''} ${ativo ? 'border-ink bg-ink text-cream' : 'border-ink/30 bg-white'}`}
                       >
                         {valor}
                       </button>
@@ -204,7 +211,7 @@ export default function Product() {
             ))}
 
             {variant && (
-              <p className="mt-4 font-semibold">{variant.estoque > 0 ? `${variant.estoque} em estoque` : 'Esgotado nesta combinação'}</p>
+              <p className="mt-4 font-semibold">{variant.estoque > 0 ? `${variant.estoque} em estoque` : 'Indisponível neste tamanho'}</p>
             )}
             {!variant && p.opcoes.length > 0 && <p className="mt-4 text-muted">Escolha as opções para ver o estoque.</p>}
             {err && <p role="alert" className="mt-3 font-semibold text-cta">{err}</p>}
@@ -214,11 +221,11 @@ export default function Product() {
             <div className="mt-4 space-y-3 border border-sand bg-white p-3">
               <ShippingQuote items={itensFrete} />
               <ul className="grid gap-2 text-sm">
-                <li className="flex items-center gap-2"><PixIcon width={18} height={18} className="text-cta" /> Pix e cartão</li>
-                <li className="flex items-center gap-2"><LockIcon width={18} height={18} className="text-cta" /> Compra segura</li>
+                <li className="flex items-center gap-2"><PixIcon width={18} height={18} className="text-cta" /> Pix e cartão pela InfinitePay</li>
+                <li className="flex items-center gap-2"><LockIcon width={18} height={18} className="text-cta" /> A loja não guarda o cartão</li>
                 <li className="flex items-center gap-2">
                   <RefreshIcon width={18} height={18} className="text-cta" />
-                  <span>Troca em até 7 dias após o recebimento. <Link to="/trocas" className="font-semibold text-cta underline">Ver trocas</Link></span>
+                  <span>Troca ou desistência em até 7 dias. <Link to="/trocas" className="font-semibold text-cta underline">Ver trocas</Link></span>
                 </li>
               </ul>
             </div>
@@ -266,13 +273,13 @@ export default function Product() {
       <div className={`fixed inset-x-0 bottom-0 z-30 border-t border-sand bg-cream px-3 py-2 md:hidden ${sticky ? '' : 'hidden'}`}>
         <div className="flex items-center gap-3">
           <p className="min-w-0 flex-1 font-semibold">{moneyFromCents(preco)}</p>
-          <button type="button" onClick={addToBag} className="btn-cta shrink-0 px-4" disabled={Boolean(variant && variant.estoque <= 0)}>
-            {added ? 'Na sacola' : 'Adicionar'}
+          <button type="button" onClick={addToBag} className="btn-cta shrink-0 px-4" disabled={!emEstoque || Boolean(variant && variant.estoque <= 0)}>
+            {added ? 'Na sacola' : (!emEstoque ? 'Indisponível' : 'Adicionar')}
           </button>
         </div>
       </div>
 
-      <SizeGuideModal isOpen={guia} onClose={() => setGuia(false)} tipo={guiaShort ? 'short' : 'geral'} />
+      <SizeGuideModal isOpen={guia} onClose={() => setGuia(false)} tipo={guiaShort ? 'short' : 'geral'} medidas={p.medidas || ''} />
     </>
   );
 }

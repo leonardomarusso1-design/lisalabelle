@@ -22,6 +22,14 @@ const HEX = {
   Nude: '#D9B9A0',
   Cru: '#E6DCC8',
   Bege: '#CDB896',
+  Vermelha: '#B01E28',
+  Vinho: '#6E2430',
+  Roxa: '#AF2C9A',
+  Salmão: '#E09080',
+  'Rosa pink': '#E67B9A',
+  'Verde-água': '#A9C9C0',
+  Rosê: '#E4B8AA',
+  'Azul clara': '#7EADD0',
 };
 
 export function colorHex(nome, mapa) {
@@ -38,5 +46,5 @@ export function swatchInk(hex) {
   const g = (n >> 8) & 255;
   const b = n & 255;
   const luz = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luz > 0.62 ? '#1A1816' : '#FAF8F6';
+  return luz > 0.62 ? '#1E1B19' : '#F7F3ED';
 }

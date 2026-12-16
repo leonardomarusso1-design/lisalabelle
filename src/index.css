@@ -31,7 +31,7 @@
       transition-all duration-200 hover:-translate-y-0.5 hover:bg-ink hover:text-cream hover:shadow-md;
   }
   .skeleton {
-    background: linear-gradient(90deg, #E8E2DC 25%, #FAF8F6 50%, #E8E2DC 75%);
+    background: linear-gradient(90deg, #D8C9B7 25%, #F7F3ED 50%, #D8C9B7 75%);
     background-size: 200% 100%;
   }
   .section-title { @apply text-2xl md:text-3xl; }
@@ -44,7 +44,11 @@
 
 /* Faixa Black Friday: dois grupos idênticos deslizam para a esquerda sem costura */
 .marquee { overflow: hidden; white-space: nowrap; }
-.marquee-track { display: flex; width: max-content; animation: marquee 20s linear infinite; }
+.marquee-track { display: flex; width: max-content; animation: marquee 42s linear infinite; }
+.card-lift { transition: transform 220ms ease, box-shadow 220ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .card-lift:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(30, 27, 25, 0.08); }
+}
 .marquee:hover .marquee-track { animation-play-state: paused; }
 .marquee-group { display: flex; flex: 0 0 auto; }
 .marquee-item {
@@ -56,7 +60,7 @@
   letter-spacing: .12em;
   text-transform: uppercase;
 }
-.marquee-star { color: #E8B96A; }
+.marquee-star { color: #B99558; }
 @keyframes marquee {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
@@ -81,7 +85,8 @@ details > summary::-webkit-details-marker { display: none; }
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .hero-fade, .toast-in { animation: none; }
-  .marquee-track { animation-duration: 70s; }
+  .marquee-track { animation: none; }
+  .card-lift { transition: none; }
   .btn-cta::after { transition: none; }
   .zoom-frame:hover img { transform: none; }
 }

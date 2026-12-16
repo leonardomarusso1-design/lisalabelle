@@ -81,6 +81,31 @@ export function Privacidade() {
   );
 }
 
+export function Termos() {
+  const store = useStore();
+  return (
+    <Pagina
+      titulo="Termos de uso"
+      description="Condições de compra na Lisa La Belle: pagamento, frete, troca e dados publicados da loja."
+    >
+      <p>A compra vale para as peças publicadas no catálogo, no preço e no estoque mostrados na hora do pedido. Cor, tamanho e quantidade que não aparecem, ou estão indisponíveis, não podem ser vendidos.</p>
+      <p>O pagamento é feito no checkout da InfinitePay, com Pix ou cartão. A loja não recebe nem guarda o número do cartão.</p>
+      <p>O frete é calculado de novo no servidor, pelo CEP. A política de envio está na página de frete. A desistência em até 7 dias depois do recebimento está na página de trocas.</p>
+      <p>Os dados do pedido servem para entregar e atender. O detalhe está na página de privacidade.</p>
+      {(store.razaoSocial || store.cnpj || store.email) && (
+        <p>{[store.razaoSocial, store.cnpj && `CNPJ ${store.cnpj}`, store.email].filter(Boolean).join(' · ')}</p>
+      )}
+      <p>
+        <Link to="/frete" className="font-semibold text-cta underline">Frete</Link>
+        {' · '}
+        <Link to="/trocas" className="font-semibold text-cta underline">Trocas</Link>
+        {' · '}
+        <Link to="/privacidade" className="font-semibold text-cta underline">Privacidade</Link>
+      </p>
+    </Pagina>
+  );
+}
+
 export function Contato() {
   const store = useStore();
   const canais = [

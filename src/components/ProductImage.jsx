@@ -1,4 +1,5 @@
 import { photosFor } from '../lib/variants';
+import { fotoProps } from '../lib/fotos';
 
 function Placeholder({ nome, cor }) {
   const label = cor ? `Foto de ${nome}, cor ${cor}, em breve` : `Foto de ${nome} em breve`;
@@ -17,7 +18,7 @@ export default function ProductImage({ product, color, view = 0, priority = fals
   if (!photo) return <Placeholder nome={product?.nome || 'Produto'} cor={color} />;
   return (
     <img
-      src={photo.url}
+      {...fotoProps(photo.url)}
       alt={photo.alt || `${product.nome}${color ? `, cor ${color}` : ''}`}
       className="h-full w-full bg-sand object-contain object-center"
       fetchPriority={priority ? 'high' : 'auto'}

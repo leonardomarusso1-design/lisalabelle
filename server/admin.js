@@ -146,6 +146,7 @@ export function normalizeProductInput(body, { existingSlug } = {}) {
     comprimentoCm: parseMeasure(body?.comprimentoCm, 'comprimento', 200),
     composicao: String(body?.composicao || '').trim().slice(0, 500),
     cuidados: String(body?.cuidados || '').trim().slice(0, 500),
+    medidas: String(body?.medidas || '').trim().slice(0, 4000),
   };
 }
 
@@ -194,6 +195,7 @@ export async function saveProduct(id, body) {
     color_swatches: input.coresHex,
     composition: input.composicao,
     care: input.cuidados,
+    measurements: input.medidas,
     updated_at: new Date().toISOString(),
   };
 
@@ -201,17 +203,17 @@ export async function saveProduct(id, body) {
   if (!existing) {
     let slug = input.slug;
     for (let n = 2; n < 50; n += 1) {
-      const { data, error } = await db.from('products').insert({ ...row, slug }).select('id').single();
+      const { data, error } = await insertProduct(db, { ...row, slug });
       if (!error) {
         productId = data.id;
         break;
       }
-      if (!/duplicate|unique/i.test(error.message || '')) fail(500, 'Não foi possível criar o produto.');
+      if (!/duplicate|unique/i.test(error.message || '')) failDb(error, 'Não foi possível criar o produto.');
       slug = `${input.slug}-${n}`;
     }
     if (!productId) fail(500, 'Não foi possível criar o produto.');
   } else {
-    const { error } = await db.from('products').update(row).eq('id', productId);
+    const { error } = await updateProduct(db, productId, row);
     if (error) failDb(error, 'Não foi possível salvar o produto.');
   }
 
@@ -276,7 +278,30 @@ function sniff(dataBase64, contentType) {
   return null;
 }
 
-const PRODUCT_OPTIONAL = ['weight_kg', 'height_cm', 'width_cm', 'length_cm', 'color_swatches', 'composition', 'care'];
+const PRODUCT_OPTIONAL = ['weight_kg', 'height_cm', 'width_cm', 'length_cm', 'color_swatches', 'composition', 'care', 'measurements'];
+
+function semMedidas(payload) {
+  if (!Object.hasOwn(payload, 'measurements')) return payload;
+  const copia = { ...payload };
+  delete copia.measurements;
+  return copia;
+}
+
+async function insertProduct(db, payload) {
+  let result = await db.from('products').insert(payload).select('id').single();
+  if (result.error && missingColumnName(result.error) === 'measurements') {
+    result = await db.from('products').insert(semMedidas(payload)).select('id').single();
+  }
+  return result;
+}
+
+async function updateProduct(db, productId, payload) {
+  let result = await db.from('products').update(payload).eq('id', productId);
+  if (result.error && missingColumnName(result.error) === 'measurements') {
+    result = await db.from('products').update(semMedidas(payload)).eq('id', productId);
+  }
+  return result;
+}
 
 function productSelect(optional) {
   const extra = optional.length ? `${optional.join(', ')},` : '';
