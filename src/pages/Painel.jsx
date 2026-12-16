@@ -408,7 +408,35 @@ export default function Painel() {
     setErro('');
     try {
       await api(`/api/admin/pedidos/${code}/${acao}`, { method: 'POST', body: '{}' });
-      setPedidos(await api('/api/admin/pedidos'));
+      const data = await api('/api/admin/pedidos');
+      setPedidos(Array.isArray(data) ? data : data.pedidos || []);
+    } catch (err) {
+      setErro(err.message);
+    }
+  };
+
+  const excluirPedido = async (pedido) => {
+    const pago = pedido.status === 'pago' || pedido.status === 'enviado';
+    const avisoPago = pago
+      ? '\n\nAtenção: pedido pago: o estoque volta e o registro some; estorno na InfinitePay é separado, feito no app dela.'
+      : '';
+    const digitado = window.prompt(
+      `Excluir o pedido ${pedido.code}? Isso apaga o registro de vez e não tem volta.${avisoPago}\n\nDigite o código do pedido para confirmar:`,
+    );
+    if (digitado == null) return;
+    if (digitado.trim() !== pedido.code) {
+      setErro(`O código digitado não confere. O pedido ${pedido.code} não foi excluído.`);
+      return;
+    }
+    setErro('');
+    try {
+      await api(`/api/admin/pedidos/${pedido.code}`, {
+        method: 'DELETE',
+        body: JSON.stringify({ confirmacao: digitado.trim() }),
+      });
+      setPedidos((atual) => (Array.isArray(atual) ? atual : []).filter((item) => item.code !== pedido.code));
+      if (pedidoAberto === pedido.code) setPedidoAberto('');
+      setAviso(`Pedido ${pedido.code} excluído.`);
     } catch (err) {
       setErro(err.message);
     }
@@ -421,7 +449,8 @@ export default function Painel() {
     try {
       const data = await api(`/api/admin/pedidos/${code}/melhor-envio`, { method: 'POST', body: '{}' });
       setAviso(data.mensagem || 'Pedido colocado no carrinho do Melhor Envio.');
-      setPedidos(await api('/api/admin/pedidos'));
+      const lista = await api('/api/admin/pedidos');
+      setPedidos(Array.isArray(lista) ? lista : lista.pedidos || []);
     } catch (err) {
       setMeErro(err.message);
     } finally {
@@ -627,6 +656,7 @@ export default function Painel() {
                       {pedido.status === 'pendente' && <button type="button" className="btn-ghost px-4 py-2" onClick={() => acaoPedido(pedido.code, 'cancelar')}>Cancelar</button>}
                       {(pedido.status === 'pago' || pedido.status === 'enviado') && <button type="button" className="btn-ghost px-4 py-2" onClick={() => acaoPedido(pedido.code, 'estornar')}>Registrar estorno</button>}
                       {pedido.receipt_url && <a className="inline-flex min-h-12 items-center px-2 text-sm font-semibold text-cta underline" href={pedido.receipt_url} target="_blank" rel="noreferrer">Comprovante</a>}
+                      <button type="button" className="btn-ghost px-4 py-2 font-semibold text-red-700" onClick={() => excluirPedido(pedido)}>Excluir</button>
                     </div>
                   </article>
                 ))}

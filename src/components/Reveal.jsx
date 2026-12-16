@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 /** Fade + slide ao entrar na viewport. Dispara uma única vez por elemento. */
-export default function Reveal({ children, delay = 0, className = '', as: Tag = 'div' }) {
+export default function Reveal({ children, delay = 0, className = '', as: Tag = 'div', ...props }) {
   const ref = useRef(null);
   const [shown, setShown] = useState(false);
 
@@ -19,7 +19,7 @@ export default function Reveal({ children, delay = 0, className = '', as: Tag = 
   }, []);
 
   return (
-    <Tag ref={ref} className={`reveal ${shown ? 'in' : ''} ${className}`} style={delay ? { transitionDelay: `${delay}ms` } : undefined}>
+    <Tag ref={ref} {...props} className={`reveal ${shown ? 'in' : ''} ${className}`} style={delay ? { transitionDelay: `${delay}ms` } : undefined}>
       {children}
     </Tag>
   );

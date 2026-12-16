@@ -5,8 +5,8 @@ import Seo from '../components/Seo';
 import TrustBar from '../components/TrustBar';
 import { CloseIcon, FilterIcon } from '../components/Icons';
 import { useProducts } from '../context/ProductsContext';
-import { price } from '../lib/format';
-import { agruparProdutos, emEstoque } from '../lib/agrupar';
+import { agruparProdutos, emEstoque, estoqueTotal } from '../lib/agrupar';
+import { COLECOES, colecaoPorSlug, textoContagem } from '../lib/colecoes';
 import NotFound from './NotFound';
 
 const RANGES = [
@@ -17,7 +17,7 @@ const RANGES = [
   { id: 'd', label: 'Acima de R$ 150', min: 150, max: Infinity },
 ];
 
-function Filters({ categorias, slug, range, setRange, onNavigate }) {
+function Filters({ slug, range, setRange, onNavigate }) {
   const cat = (to, label, active) => (
     <li key={to}>
       <Link to={to} onClick={onNavigate} className={`flex min-h-[44px] items-center px-3 ${active ? 'bg-ink font-semibold text-cream' : 'hover:bg-sand'}`}>{label}</Link>
@@ -29,7 +29,7 @@ function Filters({ categorias, slug, range, setRange, onNavigate }) {
         <h2 className="font-sans text-lg font-semibold">Categoria</h2>
         <ul className="mt-2">
           {cat('/produtos', 'Todas', !slug)}
-          {categorias.map((c) => cat(`/categoria/${c.slug}`, c.nome, slug === c.slug))}
+          {COLECOES.map((colecao) => cat(`/categoria/${colecao.slug}`, colecao.nome, slug === colecao.slug))}
         </ul>
       </div>
       <fieldset>
@@ -53,83 +53,116 @@ export default function Catalog() {
   const [range, setRange] = useState('all');
   const [sheet, setSheet] = useState(false);
 
-  const catAtual = slug ? categorias.find((c) => c.slug === slug) : null;
-  const r = RANGES.find((x) => x.id === range);
+  // Coleções virtuais (feminino = camisolas+feminino, masculino = shorts)
+  // têm prioridade; categoria real fora da lista fixa também funciona.
+  const colecao = slug ? colecaoPorSlug(slug) : null;
+  const catApi = slug ? categorias.find((c) => c.slug === slug) : null;
+  const slugsAceitos = colecao ? colecao.categorias : catApi ? [catApi.slug] : null;
+  const titulo = colecao?.nome || catApi?.nome || 'Peças à venda';
+  const descricao = colecao?.descricao
+    || (catApi
+      ? `${catApi.nome} à venda na Lisa La Belle, com estoque por variação.`
+      : 'Peças à venda na Lisa La Belle. O catálogo mostra só o que está publicado.');
 
+  const r = RANGES.find((x) => x.id === range);
   const agrupados = useMemo(() => agruparProdutos(products), [products]);
   const list = useMemo(
-    () => agrupados.filter((p) => (!catAtual || p.categoriaSlug === catAtual.slug) && price(p) >= r.min && price(p) < r.max),
-    [agrupados, catAtual, r],
+    () => agrupados.filter((p) => {
+      if (slugsAceitos && !slugsAceitos.includes(p.categoriaSlug)) return false;
+      const preco = (p.precoCentavos || 0) / 100;
+      return preco >= r.min && preco < r.max;
+    }),
+    // slugsAceitos é derivado de colecao/catApi (estável por slug)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [agrupados, slug, catApi?.slug, r],
   );
-  const emEstoqueCount = list.filter(emEstoque).length;
-  const mostrarFiltros = agrupados.length > 4;
+  const modelosEmEstoque = list.filter(emEstoque).length;
+  const unidadesEmEstoque = list.reduce((sum, p) => sum + estoqueTotal(p), 0);
+  const esgotados = list.length - modelosEmEstoque;
 
   useEffect(() => {
     document.body.style.overflow = sheet ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
   }, [sheet]);
 
-  if (slug && status === 'ready' && !catAtual) {
+  if (slug && status === 'ready' && !colecao && !catApi) {
     return <NotFound message="Categoria não encontrada." />;
   }
 
-  const filters = <Filters categorias={categorias} slug={slug} range={range} setRange={setRange} onNavigate={() => setSheet(false)} />;
+  const filters = <Filters slug={slug} range={range} setRange={setRange} onNavigate={() => setSheet(false)} />;
 
-  const titulo = catAtual?.nome || 'Peças à venda';
-  const descricao = catAtual
-    ? `${catAtual.nome} à venda na Lisa La Belle, com estoque por variação.`
-    : 'Peças à venda na Lisa La Belle. O catálogo mostra só o que está publicado.';
+  const contagem = status !== 'ready'
+    ? 'Carregando…'
+    : modelosEmEstoque > 0
+      ? `${textoContagem({ modelos: modelosEmEstoque, unidades: unidadesEmEstoque })}${esgotados > 0 ? ` · ${esgotados} ${esgotados === 1 ? 'modelo esgotado' : 'modelos esgotados'} no fim da lista` : ''}`
+      : list.length > 0
+        ? `Nenhum modelo em estoque agora · ${list.length} ${list.length === 1 ? 'modelo esgotado' : 'modelos esgotados'} abaixo`
+        : 'Nenhuma peça nesta categoria agora.';
 
   return (
     <>
       <Seo title={titulo} description={descricao} />
       <div className="container-x py-6 md:py-10">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl md:text-4xl">{catAtual?.nome || 'Peças à venda'}</h1>
-          <p className="mt-1 text-ink/75">{status === 'ready' ? `${emEstoqueCount} ${emEstoqueCount === 1 ? 'peça' : 'peças'} em estoque${list.length > emEstoqueCount ? ` · ${list.length - emEstoqueCount} esgotada${list.length - emEstoqueCount === 1 ? '' : 's'} no fim da lista` : ''}` : 'Carregando…'}</p>
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl md:text-4xl">{titulo}</h1>
+            <p className="mt-1 text-ink/75">{contagem}</p>
+          </div>
+          <button onClick={() => setSheet(true)} className="btn-ghost lg:hidden">
+            <FilterIcon width={20} height={20} /> Filtrar
+          </button>
         </div>
-        {mostrarFiltros && <button onClick={() => setSheet(true)} className="btn-ghost lg:hidden"><FilterIcon width={20} height={20} /> Filtrar</button>}
-      </div>
 
-      <div className="grid-12 mt-6 gap-y-6 md:mt-8">
-        {mostrarFiltros && <aside className="hidden lg:col-span-3 lg:block"><div className="sticky top-28">{filters}</div></aside>}
+        <div className="grid-12 mt-6 gap-y-6 md:mt-8">
+          <aside className="hidden lg:col-span-3 lg:block">
+            <div className="sticky top-28">{filters}</div>
+          </aside>
 
-        <div className={mostrarFiltros ? 'col-span-12 lg:col-span-9' : 'col-span-12'}>
-          {status === 'offline' && <p className="py-12 text-center">O catálogo ainda não está conectado ao banco da loja.</p>}
-          {status === 'error' && <p className="py-12 text-center">Não foi possível carregar o catálogo. Tente novamente em instantes.</p>}
-          {status === 'ready' && list.length === 0 && (
-            <div className="py-12 text-center">
-              <p className="text-lg">Nenhuma peça nessa faixa de preço.</p>
-              <button className="btn-ghost mt-4" onClick={() => setRange('all')}>Limpar filtro</button>
+          <div className="col-span-12 lg:col-span-9">
+            {status === 'offline' && <p className="py-12 text-center">O catálogo ainda não está conectado ao banco da loja.</p>}
+            {status === 'error' && <p className="py-12 text-center">Não foi possível carregar o catálogo. Tente novamente em instantes.</p>}
+            {status === 'ready' && list.length === 0 && (
+              <div className="py-12 text-center">
+                <p className="text-lg">
+                  {range !== 'all'
+                    ? 'Nenhuma peça nessa faixa de preço.'
+                    : 'Nenhuma peça nesta categoria agora.'}
+                </p>
+                {range !== 'all' ? (
+                  <button className="btn-ghost mt-4" onClick={() => setRange('all')}>Limpar filtro</button>
+                ) : (
+                  <Link to="/produtos" className="btn-cta mt-4">Ver todas as peças</Link>
+                )}
+              </div>
+            )}
+            {status === 'ready' && list.length > 0 && modelosEmEstoque === 0 && (
+              <div className="mb-8 border border-sand bg-white p-5 text-center">
+                <p className="font-semibold">Nada em estoque nesta categoria agora.</p>
+                <p className="mt-1 text-ink/75">As peças abaixo estão esgotadas. Veja o que dá pra comprar hoje:</p>
+                <Link to="/produtos" className="btn-cta mt-4">Ver peças em estoque</Link>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6">
+              {status === 'loading' && Array.from({ length: 6 }, (_, i) => <ProductCardSkeleton key={i} />)}
+              {status === 'ready' && list.map((p, i) => <ProductCard key={p.slug} product={p} index={i} />)}
             </div>
-          )}
-          {status === 'ready' && list.length > 0 && emEstoqueCount === 0 && (
-            <div className="mb-8 border border-sand bg-white p-5 text-center">
-              <p className="font-semibold">Nada em estoque nesta categoria agora.</p>
-              <p className="mt-1 text-ink/75">As peças abaixo estão esgotadas. Veja o que dá pra comprar hoje:</p>
-              <Link to="/produtos" className="btn-cta mt-4">Ver peças em estoque</Link>
-            </div>
-          )}
-          <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-6 lg:grid-cols-4">
-            {status === 'loading' && Array.from({ length: 8 }, (_, i) => <ProductCardSkeleton key={i} />)}
-            {status === 'ready' && list.map((p, i) => <ProductCard key={p.sku} product={p} index={i} />)}
           </div>
         </div>
-      </div>
 
-      {/* Mobile: bottom sheet */}
-      <div className={`fixed inset-0 z-50 lg:hidden ${sheet ? '' : 'pointer-events-none'}`} aria-hidden={!sheet}>
-        <div onClick={() => setSheet(false)} className={`absolute inset-0 bg-ink/40 transition-opacity duration-300 ${sheet ? 'opacity-100' : 'opacity-0'}`} />
-        <div role="dialog" aria-modal="true" aria-label="Filtros" className={`absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto bg-cream p-4 transition-transform duration-300 ease-out ${sheet ? 'translate-y-0' : 'translate-y-full'}`}>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-serif text-xl">Filtros</h2>
-            <button onClick={() => setSheet(false)} className="-mr-2 flex h-12 w-12 items-center justify-center" aria-label="Fechar filtros"><CloseIcon /></button>
+        {/* Mobile: bottom sheet */}
+        <div className={`fixed inset-0 z-50 lg:hidden ${sheet ? '' : 'pointer-events-none'}`} aria-hidden={!sheet}>
+          <div onClick={() => setSheet(false)} className={`absolute inset-0 bg-ink/40 transition-opacity duration-300 ${sheet ? 'opacity-100' : 'opacity-0'}`} />
+          <div role="dialog" aria-modal="true" aria-label="Filtros" className={`absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto bg-cream p-4 transition-transform duration-300 ease-out ${sheet ? 'translate-y-0' : 'translate-y-full'}`}>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-serif text-xl">Filtros</h2>
+              <button onClick={() => setSheet(false)} className="-mr-2 flex h-12 w-12 items-center justify-center" aria-label="Fechar filtros"><CloseIcon /></button>
+            </div>
+            {filters}
+            <button className="btn-cta mt-6 w-full" onClick={() => setSheet(false)}>
+              Ver {list.length} {list.length === 1 ? 'modelo' : 'modelos'}
+            </button>
           </div>
-          {filters}
-          <button className="btn-cta mt-6 w-full" onClick={() => setSheet(false)}>Ver {list.length} {list.length === 1 ? 'peça' : 'peças'}</button>
         </div>
-      </div>
       </div>
       <TrustBar className="mt-8" />
     </>

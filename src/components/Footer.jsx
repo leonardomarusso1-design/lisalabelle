@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { InstagramIcon, PixIcon } from './Icons';
-import { useProducts } from '../context/ProductsContext';
+import { COLECOES } from '../lib/colecoes';
 import { useStore } from '../context/StoreContext';
 
 function Marca({ children, label }) {
@@ -13,7 +13,6 @@ function Marca({ children, label }) {
 
 export default function Footer() {
   const store = useStore();
-  const { categorias } = useProducts();
   const wa = store.whatsapp ? `https://wa.me/${store.whatsapp}` : '';
   const resumo = 'Da coragem, ao estilo! Casual & essencial — camisolas, conjuntos e shorts com estoque real.';
 
@@ -43,9 +42,10 @@ export default function Footer() {
         <div>
           <p className="font-semibold">Loja</p>
           <ul className="mt-3 space-y-2">
-            <li><Link className="inline-flex min-h-11 items-center hover:underline" to="/produtos">Peças à venda</Link></li>
-            {categorias.map((cat) => (
-              <li key={cat.slug}><Link className="inline-flex min-h-11 items-center hover:underline" to={`/categoria/${cat.slug}`}>{cat.nome}</Link></li>
+            <li><Link className="inline-flex min-h-11 items-center hover:underline" to="/">Início</Link></li>
+            <li><Link className="inline-flex min-h-11 items-center hover:underline" to="/produtos">Todas as peças</Link></li>
+            {COLECOES.map((colecao) => (
+              <li key={colecao.slug}><Link className="inline-flex min-h-11 items-center hover:underline" to={`/categoria/${colecao.slug}`}>{colecao.nome}</Link></li>
             ))}
             <li><Link className="inline-flex min-h-11 items-center hover:underline" to="/suporte">Ajuda</Link></li>
           </ul>

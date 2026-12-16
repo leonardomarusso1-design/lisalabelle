@@ -87,6 +87,10 @@
 
 details > summary::-webkit-details-marker { display: none; }
 
+/* Bolinhas de categoria: rolagem horizontal sem barra visível */
+.no-scrollbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
 /* Movimento reduzido: mantém a faixa andando devagar, mas remove saltos/entradas abruptas.
    (Antes havia uma regra global que zerava TODAS as animações — por isso a faixa parava.) */
 @media (prefers-reduced-motion: reduce) {

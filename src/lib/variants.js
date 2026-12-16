@@ -20,6 +20,17 @@ export function findVariant(variantes, opcoes, selecionado) {
 
 export function photosFor(imagens, selecionado) {
   const list = (imagens || []).slice().sort((a, b) => (a.posicao || 0) - (b.posicao || 0));
+  if (!list.length) return list;
+  // Só a cor filtra foto; tamanho nunca esconde a galeria.
+  const cor = selecionado?.Cor;
+  if (cor) {
+    const daCor = list.filter((img) => img.cor === cor);
+    if (daCor.length) return daCor;
+    const genericas = list.filter((img) => !img.cor);
+    // Sem foto da cor nem genérica: galeria mostra "Sem foto publicada".
+    // Foto de outra cor nunca substitui a cor escolhida.
+    return genericas;
+  }
   const values = Object.values(selecionado || {}).filter(Boolean);
   if (!values.length) return list;
   const specific = list.filter((img) => img.cor && values.includes(img.cor));

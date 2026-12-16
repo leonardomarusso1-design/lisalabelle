@@ -4,6 +4,7 @@ import AnnouncementBar from './components/AnnouncementBar';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
+import ErrorBoundary from './components/ErrorBoundary';
 import BagToast from './components/BagToast';
 import WhatsAppButton from './components/WhatsAppButton';
 import MobileCartBar from './components/MobileCartBar';
@@ -20,8 +21,20 @@ import Conta from './pages/Conta';
 import Painel from './pages/Painel';
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) {
+      // Âncora (ex.: /produto/SM01#kit): espera a página montar e rola até lá.
+      const timer = setTimeout(() => {
+        const alvo = document.querySelector(hash);
+        if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        else window.scrollTo(0, 0);
+      }, 80);
+      return () => clearTimeout(timer);
+    }
+    window.scrollTo(0, 0);
+    return undefined;
+  }, [pathname, hash]);
   return null;
 }
 
@@ -42,6 +55,7 @@ export default function App() {
       {!painel && <AnnouncementBar />}
       {!painel && <Header />}
       <main id="conteudo" className={reservaSacola ? 'pb-16 md:pb-0' : ''}>
+        <ErrorBoundary resetKey={pathname}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/produtos" element={<Catalog />} />
@@ -60,6 +74,7 @@ export default function App() {
           <Route path="/painel" element={<Painel />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </ErrorBoundary>
       </main>
       {!painel && <Footer />}
       {!painel && <BagToast />}

@@ -1,16 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { BagIcon, InstagramIcon } from './Icons';
 import { INSTAGRAM_URL } from '../config';
 import { useCart } from '../context/CartContext';
-import { useProducts } from '../context/ProductsContext';
+import { NAV_LINKS } from '../lib/colecoes';
 
 const linkCls = ({ isActive }) =>
   `inline-flex min-h-11 items-center whitespace-nowrap font-semibold ${isActive ? 'text-cta underline decoration-2 underline-offset-8' : 'hover:text-cta'}`;
 
 export default function Header() {
   const { count, bump, setOpen } = useCart();
-  const { categorias } = useProducts();
   const [menu, setMenu] = useState(false);
 
   useEffect(() => {
@@ -20,10 +19,7 @@ export default function Header() {
     return () => window.removeEventListener('keydown', onKey);
   }, [menu]);
 
-  const links = useMemo(() => ([
-    { to: '/produtos', label: 'Todas', end: true },
-    ...categorias.map((cat) => ({ to: `/categoria/${cat.slug}`, label: cat.nome })),
-  ]), [categorias]);
+  const links = NAV_LINKS;
 
   return (
     <header className="sticky top-0 z-40 border-b border-sand bg-cream/95 backdrop-blur">
@@ -83,6 +79,9 @@ export default function Header() {
 
       {menu && (
         <nav className="border-t border-sand bg-cream px-4 py-2 md:hidden" aria-label="Categorias">
+          <NavLink to="/" end onClick={() => setMenu(false)} className="flex min-h-11 items-center font-semibold">
+            Início
+          </NavLink>
           {links.map((link) => (
             <NavLink
               key={link.to}

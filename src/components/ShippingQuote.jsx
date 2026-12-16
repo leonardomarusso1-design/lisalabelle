@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { moneyFromCents } from '../lib/format';
+import { expandirItens } from '../lib/kit';
 
 function rotulo(opcao) {
   const quem = [opcao.transportadora, opcao.servico].filter(Boolean).join(' · ');
@@ -19,7 +20,7 @@ export default function ShippingQuote({ items, cep: cepExterno, escolha = false,
   onQuoteRef.current = onQuote;
   const controlado = cepExterno != null;
   const cep = controlado ? cepExterno : cepLocal;
-  const chave = JSON.stringify(items || []);
+  const chave = JSON.stringify(expandirItens(items || []));
 
   useEffect(() => {
     const numeros = String(cep || '').replace(/\D/g, '');

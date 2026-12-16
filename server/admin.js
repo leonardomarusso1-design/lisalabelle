@@ -432,3 +432,63 @@ export async function saveOrderTracking(code, body) {
   if (error) failDb(error, 'Não foi possível salvar o rastreio.');
   if (!data?.length) fail(404, 'Pedido não encontrado.');
 }
+
+// Excluir pedido é definitivo: só com o código digitado igual ao do pedido.
+export function confirmacaoExclusaoValida(code, confirmacao) {
+  const esperado = String(code || '').trim();
+  return esperado.length > 0
+    && typeof confirmacao === 'string'
+    && confirmacao.trim() === esperado;
+}
+
+export async function removeOrder(code, body) {
+  if (!confirmacaoExclusaoValida(code, body?.confirmacao)) {
+    fail(400, 'Digite o código do pedido para confirmar a exclusão.');
+  }
+  const db = getDb();
+  const { data: order, error } = await db.from('orders')
+    .select('id, code, status, stock_applied')
+    .eq('code', code)
+    .maybeSingle();
+  if (error) fail(500, 'Não foi possível carregar o pedido.');
+  if (!order) fail(404, 'Pedido não encontrado.');
+
+  const { data: items, error: itemsError } = await db.from('order_items')
+    .select('variant_id, quantity')
+    .eq('order_id', order.id);
+  if (itemsError) fail(500, 'Não foi possível carregar as peças do pedido.');
+
+  // Se o estoque já tinha sido baixado (pedido pago), devolve as peças às
+  // variantes antes de apagar, somando linhas repetidas da mesma variante
+  // (kit expandido). Pedido pendente/cancelado/estornado não baixou ou já
+  // devolveu, então não mexe no estoque. O estorno na InfinitePay é outra
+  // coisa e continua sendo feito no app dela.
+  let estoqueDevolvido = false;
+  if (order.stock_applied) {
+    const devolver = new Map();
+    for (const item of items || []) {
+      if (item.variant_id == null) continue;
+      const variantId = Number(item.variant_id);
+      devolver.set(variantId, (devolver.get(variantId) || 0) + Number(item.quantity));
+    }
+    for (const [variantId, quantity] of devolver) {
+      const { data: variant, error: variantError } = await db.from('product_variants')
+        .select('id, stock')
+        .eq('id', variantId)
+        .maybeSingle();
+      if (variantError) fail(500, 'Não foi possível devolver o estoque do pedido.');
+      if (!variant) continue;
+      const { error: updateError } = await db.from('product_variants')
+        .update({ stock: Number(variant.stock) + quantity })
+        .eq('id', variantId);
+      if (updateError) fail(500, 'Não foi possível devolver o estoque do pedido.');
+      estoqueDevolvido = true;
+    }
+  }
+
+  const { error: deleteItemsError } = await db.from('order_items').delete().eq('order_id', order.id);
+  if (deleteItemsError) fail(500, 'Não foi possível excluir o pedido.');
+  const { error: deleteOrderError } = await db.from('orders').delete().eq('id', order.id);
+  if (deleteOrderError) fail(500, 'Não foi possível excluir o pedido.');
+  return { ok: true, code: order.code, estoqueDevolvido };
+}

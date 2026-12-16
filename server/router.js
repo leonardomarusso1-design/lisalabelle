@@ -6,7 +6,7 @@ import { loadSettings, toPublicSettings } from './settings.js';
 import { confirmPayment, createCheckout, publicOrder, toPublicOrder } from './orders.js';
 import { getDb } from './db.js';
 import {
-  adminCatalog, adminOrders, removeCategory, removeProduct, saveCategory, saveOrderTracking, saveProduct, saveSettings, uploadImage,
+  adminCatalog, adminOrders, removeCategory, removeOrder, removeProduct, saveCategory, saveOrderTracking, saveProduct, saveSettings, uploadImage,
 } from './admin.js';
 import { publicOption, quoteFreight, sendOrderToCart } from './shipping.js';
 
@@ -232,6 +232,11 @@ async function handleAdmin(req, res, path, method) {
   }
   if (path === '/api/admin/pedidos' && method === 'GET') {
     send(res, 200, await adminOrders());
+    return;
+  }
+  const deleteOrderMatch = path.match(/^\/api\/admin\/pedidos\/([A-Za-z0-9-]+)$/);
+  if (deleteOrderMatch && method === 'DELETE') {
+    send(res, 200, await removeOrder(deleteOrderMatch[1], await readJson(req)));
     return;
   }
   const shipMatch = path.match(/^\/api\/admin\/pedidos\/([A-Za-z0-9-]+)\/(enviado|cancelar|estornar)$/);

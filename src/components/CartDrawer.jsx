@@ -43,11 +43,14 @@ export default function CartDrawer() {
             <ul className="flex-1 divide-y divide-sand overflow-y-auto px-4 md:px-6">
               {items.map((it) => (
                 <li key={it.key} className="flex gap-3 py-4">
-                  <Link to={`/produto/${it.sku}`} onClick={() => setOpen(false)} className="block aspect-[3/4] h-24 w-auto shrink-0 bg-sand">
+                  <Link to={it.sku ? `/produto/${it.sku}` : '/produtos'} onClick={() => setOpen(false)} className="block aspect-[3/4] h-24 w-auto shrink-0 bg-sand">
                     {it.imagem ? <img src={it.imagem} alt="" className="h-full w-full object-contain object-center" /> : null}
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <p className="line-clamp-2 text-sm font-semibold">{it.nome}</p>
+                    <p className="line-clamp-2 text-sm font-semibold">
+                      {it.nome}
+                      {it.kit && <span className="ml-2 bg-cta px-1.5 py-0.5 text-xs font-bold text-cream">KIT</span>}
+                    </p>
                     <p className="mt-0.5 text-sm text-muted">{it.detalhe}</p>
                     <div className="mt-auto flex items-center justify-between pt-2">
                       <div className="flex items-center border border-sand bg-white">
@@ -55,11 +58,11 @@ export default function CartDrawer() {
                           <MinusIcon width={14} height={14} />
                         </button>
                         <span className="w-6 text-center text-sm font-semibold">{it.qty}</span>
-                        <button className="flex h-10 w-10 items-center justify-center disabled:opacity-40" aria-label="Aumentar quantidade" disabled={it.max != null && it.qty >= it.max} onClick={() => setQty(it.key, it.qty + 1)}>
+                        <button className="flex h-10 w-10 items-center justify-center disabled:opacity-40" aria-label={it.kit ? 'Kit é um item só' : 'Aumentar quantidade'} disabled={it.kit || (it.max != null && it.qty >= it.max)} onClick={() => setQty(it.key, it.qty + 1)}>
                           <PlusIcon width={14} height={14} />
                         </button>
                       </div>
-                      <p className="text-sm font-bold">{moneyFromCents(Math.round(it.preco * 100) * it.qty)}</p>
+                      <p className="text-sm font-bold">{moneyFromCents((it.precoCentavos || Math.round(it.preco * 100)) * it.qty)}</p>
                     </div>
                     <button onClick={() => remove(it.key)} className="mt-1 self-start text-sm text-muted underline">Remover</button>
                   </div>

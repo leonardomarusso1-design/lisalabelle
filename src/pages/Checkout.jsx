@@ -6,6 +6,7 @@ import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
 import { aplicarCep } from '../lib/cep';
 import { moneyFromCents } from '../lib/format';
+import { expandirItens } from '../lib/kit';
 
 const UFS = ['AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO'];
 
@@ -28,7 +29,7 @@ export default function Checkout() {
   const produtos = items.reduce((sum, item) => sum + item.qty * (item.precoCentavos || Math.round(item.preco * 100)), 0);
   const escolhido = cotacao.opcoes.find((opcao) => opcao.id === freteId);
   const total = produtos + (escolhido ? escolhido.precoCentavos : 0);
-  const itensFrete = items.map((item) => ({ variantId: item.variantId, quantity: item.qty }));
+  const itensFrete = expandirItens(items);
 
   const set = (key) => (event) => setForm((atual) => ({ ...atual, [key]: event.target.value }));
 
@@ -87,7 +88,7 @@ export default function Checkout() {
         body: JSON.stringify({
           customer: { name: form.name, email: form.email, phone: form.phone },
           address: form,
-          items: items.map((item) => ({ variantId: item.variantId, quantity: item.qty })),
+          items: expandirItens(items),
           frete: { servicoId: freteId },
         }),
       });

@@ -3,10 +3,16 @@
 // só na vitrine. Os registros, slugs e variant_id do Supabase não mudam —
 // a compra continua na página de cada produto, com o estoque real dele.
 
-const TAMANHO_FINAL = /\s*[-–·]?\s*(PP|P|M|G|GG|XG|G1|G2|G3)$/i;
+const TAMANHO_FINAL = /\s*[-–—·]?\s*(PP|P|M|G|GG|XG|G1|G2|G3)$/i;
+// "Camisola Feminina Confort — Tam. M" -> "Camisola Feminina Confort"
+const TAMANHO_TAM = /\s*[-–—·]?\s*tam(?:anho)?\.?\s*(PP|P|M|G|GG|XG|G1|G2|G3|\d{2})\s*$/i;
 
 export function nomeBase(nome) {
-  return String(nome || '').replace(TAMANHO_FINAL, '').trim();
+  return String(nome || '')
+    .replace(TAMANHO_TAM, '')
+    .replace(TAMANHO_FINAL, '')
+    .replace(/\s*[-–—·]\s*$/, '')
+    .trim();
 }
 
 const NOMES_CURTOS = [
@@ -46,7 +52,8 @@ export function irmaosDe(products, product) {
 export function tamanhoDoProduto(product) {
   const tamanhos = product?.valores?.Tamanho || [];
   if (tamanhos.length === 1) return tamanhos[0];
-  const match = String(product?.nome || '').match(TAMANHO_FINAL);
+  const nome = String(product?.nome || '');
+  const match = nome.match(TAMANHO_TAM) || nome.match(TAMANHO_FINAL);
   return match ? match[1].toUpperCase() : '';
 }
 
@@ -102,6 +109,7 @@ export function agruparProdutos(products) {
 
     const precosEmEstoque = variantes.filter((v) => v.estoque > 0).map((v) => v.precoCentavos).filter(Boolean);
     const precos = variantes.map((v) => v.precoCentavos).filter(Boolean);
+    const precoCentavos = Math.min(...(precosEmEstoque.length ? precosEmEstoque : precos.length ? precos : [principal.precoCentavos]));
     return {
       ...principal,
       nome: nomeCurto(principal.nome),
@@ -111,7 +119,8 @@ export function agruparProdutos(products) {
       valores,
       coresHex,
       opcoes: [...new Set(ordenados.flatMap((i) => i.opcoes || []))],
-      precoCentavos: Math.min(...(precosEmEstoque.length ? precosEmEstoque : precos.length ? precos : [principal.precoCentavos])),
+      precoCentavos,
+      preco: precoCentavos / 100,
       irmaos: ordenados,
     };
   });

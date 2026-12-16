@@ -10,7 +10,9 @@ import { parseReaisToCents } from './money.js';
 import { decidePaymentAction, describeLine } from './payment.js';
 import { prepareApiRequest } from './request-url.js';
 import { handleRequest } from './router.js';
-import { missingColumnName } from './admin.js';
+import { confirmacaoExclusaoValida, missingColumnName } from './admin.js';
+import { KIT, applyKitPricesToLines, distributeKitUnitPrices, expandKitItems, kitGroups, planKit } from './kit.js';
+import { customerFrom } from './orders.js';
 import {
   applyFreeShipping,
   buildCartBody,
@@ -209,6 +211,7 @@ test('rotas com mais de um segmento chegam na mesma função', async () => {
     ['POST', 'admin/upload', 503],
     ['PUT', 'admin/configuracoes', 503],
     ['DELETE', 'admin/produtos/3', 503],
+    ['DELETE', 'admin/pedidos/LLB-1', 503],
     ['POST', 'admin/pedidos/LLB-1/enviado', 503],
     ['POST', 'admin/pedidos/LLB-1/melhor-envio', 503],
   ];
@@ -479,4 +482,156 @@ test('vitrine agrupa P/M/G num card só e põe em estoque primeiro', () => {
   assert.deepEqual(camisola.valores.Tamanho.sort(), ['G', 'M', 'P']);
   assert.equal(camisola.irmaos.length, 3);
   assert.equal(nomeCurto('Short Tactel Masculino Bermuda Praia Casual Academia Bolso'), 'Short tactel masculino');
+});
+
+// --- Kit com 3 shorts (SM01) e exclusão de pedido ---
+
+const variantesKit = new Map([
+  [11, { slug: 'SM01', priceCents: 3190 }],
+  [12, { slug: 'SM01', priceCents: 3190 }],
+  [13, { slug: 'SM01', priceCents: 3190 }],
+  [99, { slug: 'camisola-confort-m', priceCents: 7990 }],
+]);
+
+test('kit aceita 1 item com 3 unidades ou 3 itens de cores variadas', () => {
+  assert.equal(KIT.slug, 'SM01');
+  assert.equal(KIT.precoCentavos, 6790);
+  assert.equal(kitGroups([{ variant_id: 11, quantity: 3, kit: true }]), 1);
+  assert.equal(kitGroups([
+    { variant_id: 11, quantity: 1, kit: true },
+    { variant_id: 12, quantity: 1, kit: true },
+    { variant_id: 13, quantity: 1, kit: true },
+  ]), 1);
+  assert.equal(kitGroups([{ variant_id: 11, quantity: 6, kit: true }]), 2);
+  assert.equal(kitGroups([{ variant_id: 11, quantity: 2, kit: false }]), 0);
+
+  const plano = planKit([{ variant_id: 11, quantity: 3, kit: true }], variantesKit);
+  assert.equal(plano.grupos, 1);
+  assert.equal(plano.subtotalKitCentavos, 9570);
+  assert.equal(plano.descontoCentavos, 9570 - 6790);
+
+  const dois = planKit([
+    { variant_id: 11, quantity: 3, kit: true },
+    { variant_id: 12, quantity: 3, kit: true },
+    { variant_id: 99, quantity: 1, kit: false },
+  ], variantesKit);
+  assert.equal(dois.grupos, 2);
+  assert.equal(dois.descontoCentavos, 2 * 9570 - 2 * 6790);
+});
+
+test('kit recusa quantidade que não fecha múltiplo de 3', () => {
+  for (const quantity of [1, 2, 4, 5]) {
+    assert.throws(
+      () => planKit([{ variant_id: 11, quantity, kit: true }], variantesKit),
+      /kit tem 3 shorts/,
+    );
+  }
+  assert.throws(() => kitGroups([
+    { variant_id: 11, quantity: 1, kit: true },
+    { variant_id: 12, quantity: 1, kit: true },
+  ]), /kit tem 3 shorts/);
+});
+
+test('kit recusa variante de outro produto, variante inexistente e kit sem desconto', () => {
+  assert.throws(() => planKit([
+    { variant_id: 11, quantity: 1, kit: true },
+    { variant_id: 12, quantity: 1, kit: true },
+    { variant_id: 99, quantity: 1, kit: true },
+  ], variantesKit), /vale só para o short/);
+  assert.throws(
+    () => planKit([{ variant_id: 777, quantity: 3, kit: true }], variantesKit),
+    /não foi encontrada/,
+  );
+  const barato = new Map([[11, { slug: 'SM01', priceCents: 2000 }]]);
+  assert.throws(
+    () => planKit([{ variant_id: 11, quantity: 3, kit: true }], barato),
+    /não saiu mais barato/,
+  );
+  const igual = new Map([
+    [11, { slug: 'SM01', priceCents: 2264 }],
+    [12, { slug: 'SM01', priceCents: 2263 }],
+    [13, { slug: 'SM01', priceCents: 2263 }],
+  ]);
+  assert.throws(() => planKit([
+    { variant_id: 11, quantity: 1, kit: true },
+    { variant_id: 12, quantity: 1, kit: true },
+    { variant_id: 13, quantity: 1, kit: true },
+  ], igual), /não saiu mais barato/);
+});
+
+test('preço do kit se distribui por unidade somando 6790 exatos por grupo', () => {
+  assert.deepEqual(distributeKitUnitPrices(1), [2264, 2263, 2263]);
+  assert.equal(distributeKitUnitPrices(1).reduce((a, b) => a + b, 0), 6790);
+  const dois = distributeKitUnitPrices(2);
+  assert.equal(dois.length, 6);
+  assert.equal(dois.slice(0, 3).reduce((a, b) => a + b, 0), 6790);
+  assert.equal(dois.slice(3).reduce((a, b) => a + b, 0), 6790);
+});
+
+test('kit expande para linhas de 1 unidade e o avulso passa como está', () => {
+  const expandido = expandKitItems([
+    { variant_id: 11, quantity: 3, kit: true },
+    { variant_id: 99, quantity: 2, kit: false },
+  ]);
+  assert.deepEqual(expandido, [
+    { variant_id: 11, quantity: 1, kit: true },
+    { variant_id: 11, quantity: 1, kit: true },
+    { variant_id: 11, quantity: 1, kit: true },
+    { variant_id: 99, quantity: 2, kit: false },
+  ]);
+  assert.equal(expandido.filter((item) => item.kit).reduce((sum, item) => sum + item.quantity, 0), 3);
+});
+
+test('linhas do RPC ganham nome e preço do kit, com total exato para a InfinitePay', () => {
+  const expanded = expandKitItems([
+    { variant_id: 11, quantity: 1, kit: true },
+    { variant_id: 12, quantity: 1, kit: true },
+    { variant_id: 13, quantity: 1, kit: true },
+    { variant_id: 99, quantity: 1, kit: false },
+  ]);
+  const lines = [
+    { variant_id: 11, name: 'Short Tactel', attributes: { Cor: 'Azul', Tamanho: '42 M' }, quantity: 1, price: 3190 },
+    { variant_id: 12, name: 'Short Tactel', attributes: { Cor: 'Cinza', Tamanho: '42 M' }, quantity: 1, price: 3190 },
+    { variant_id: 13, name: 'Short Tactel', attributes: { Cor: 'Preto', Tamanho: '42 M' }, quantity: 1, price: 3190 },
+    { variant_id: 99, name: 'Camisola', attributes: {}, quantity: 1, price: 7990 },
+  ];
+  const aplicado = applyKitPricesToLines(lines, expanded);
+  assert.equal(aplicado.descontoCentavos, 2780);
+  assert.deepEqual(aplicado.items.slice(0, 3).map((line) => line.price), [2264, 2263, 2263]);
+  assert.ok(aplicado.items.slice(0, 3).every((line) => line.name === 'Kit com 3 shorts tactel masculino'));
+  assert.deepEqual(aplicado.items.slice(0, 3).map((line) => line.attributes.Cor), ['Azul', 'Cinza', 'Preto']);
+  assert.equal(aplicado.items[3].price, 7990);
+  const subtotal = aplicado.items.reduce((sum, line) => sum + line.price * line.quantity, 0);
+  assert.equal(subtotal, 6790 + 7990);
+  // Sem kit, as linhas voltam intactas.
+  assert.equal(applyKitPricesToLines(lines, [{ variant_id: 11, quantity: 1, kit: false }]).descontoCentavos, 0);
+});
+
+test('checkout preserva a flag kit enviada pelo front', () => {
+  const draft = customerFrom({
+    customer: { name: 'Ana Silva', email: 'ana@example.com', phone: '11999999999' },
+    address: { cep: '01001000', street: 'Rua A', number: '1', neighborhood: 'Centro', city: 'São Paulo', state: 'SP' },
+    items: [
+      { variantId: 11, quantity: 3, kit: true },
+      { variantId: 99, quantity: 1 },
+    ],
+  });
+  assert.deepEqual(draft.items, [
+    { variant_id: 11, quantity: 3, kit: true },
+    { variant_id: 99, quantity: 1, kit: false },
+  ]);
+});
+
+test('excluir pedido exige o código exato na confirmação', () => {
+  assert.equal(confirmacaoExclusaoValida('LLB-ABC123', 'LLB-ABC123'), true);
+  assert.equal(confirmacaoExclusaoValida('LLB-ABC123', ' LLB-ABC123 '), true);
+  assert.equal(confirmacaoExclusaoValida('LLB-ABC123', 'llb-abc123'), false);
+  assert.equal(confirmacaoExclusaoValida('LLB-ABC123', 'LLB-ABC12'), false);
+  assert.equal(confirmacaoExclusaoValida('LLB-ABC123', ''), false);
+  assert.equal(confirmacaoExclusaoValida('LLB-ABC123', undefined), false);
+  assert.equal(confirmacaoExclusaoValida('', ''), false);
+  const painel = readFileSync(new URL('../src/pages/Painel.jsx', import.meta.url), 'utf8');
+  assert.match(painel, /excluirPedido/);
+  assert.match(painel, /confirmacao: digitado\.trim\(\)/);
+  assert.match(painel, /estorno na InfinitePay é separado/);
 });

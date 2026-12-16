@@ -5,6 +5,7 @@ import ProductCard from '../components/ProductCard';
 import Seo from '../components/Seo';
 import ShippingQuote from '../components/ShippingQuote';
 import SizeGuideModal from '../components/SizeGuideModal';
+import KitOferta from '../components/KitOferta';
 import { CheckIcon, LockIcon, PixIcon, RefreshIcon } from '../components/Icons';
 import { useCart } from '../context/CartContext';
 import { useProducts } from '../context/ProductsContext';
@@ -12,7 +13,8 @@ import { useStore } from '../context/StoreContext';
 import { colorHex, swatchInk } from '../lib/colors';
 import { moneyFromCents } from '../lib/format';
 import { describeAttributes, findVariant, isValueAvailable, photosFor } from '../lib/variants';
-import { agruparProdutos, emEstoque, irmaosDe, nomeCurto, tamanhoDoProduto } from '../lib/agrupar';
+import { agruparProdutos, emEstoque, estoqueTotal, irmaosDe, nomeCurto, tamanhoDoProduto } from '../lib/agrupar';
+import { ehProdutoShort } from '../lib/kit';
 import NotFound from './NotFound';
 
 export default function Product() {
@@ -63,7 +65,8 @@ export default function Product() {
   const variant = findVariant(p.variantes, p.opcoes, selecionado);
   const photos = photosFor(p.imagens, selecionado);
   const preco = variant?.precoCentavos || p.precoCentavos;
-  const emEstoque = variant ? variant.estoque > 0 : p.variantes.some((item) => item.estoque > 0);
+  const temEstoque = variant ? variant.estoque > 0 : p.variantes.some((item) => item.estoque > 0);
+  const nomeExibicao = nomeCurto(p.nome);
   const podeComprar = Boolean(variant && variant.estoque > 0);
   const guiaShort = /short/i.test(`${p.categoria} ${p.nome}`);
   const irmaos = irmaosDe(products, p);
@@ -74,7 +77,7 @@ export default function Product() {
     ? [{ variantId: variant.id, quantity: 1 }]
     : [{ productId: p.id, quantity: 1 }];
   const wa = store.whatsapp
-    ? `https://wa.me/${store.whatsapp}?text=${encodeURIComponent(`Olá! Tenho uma dúvida sobre ${p.nome} (${describeAttributes(selecionado, p.opcoes) || 'sem variação escolhida'}).`)}`
+    ? `https://wa.me/${store.whatsapp}?text=${encodeURIComponent(`Olá! Tenho uma dúvida sobre ${nomeExibicao} (${describeAttributes(selecionado, p.opcoes) || 'sem variação escolhida'}).`)}`
     : '';
 
   const escolher = (opcao, valor) => {
@@ -100,7 +103,7 @@ export default function Product() {
       key: String(variant.id),
       variantId: variant.id,
       sku: p.slug,
-      nome: p.nome,
+      nome: nomeExibicao,
       detalhe: detalhe || 'Único',
       cor: variant.atributos.Cor || '',
       tam: variant.atributos.Tamanho || '',
@@ -117,7 +120,7 @@ export default function Product() {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: p.nome,
+    name: nomeExibicao,
     sku: p.slug,
     description: p.descricao,
     brand: { '@type': 'Brand', name: 'Lisa La Belle' },
@@ -127,35 +130,35 @@ export default function Product() {
       url: typeof window !== 'undefined' ? window.location.href : undefined,
       price: (preco / 100).toFixed(2),
       priceCurrency: 'BRL',
-      availability: emEstoque ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      availability: temEstoque ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
     },
   };
 
   const tamanhos = p?.valores?.Tamanho || [];
   const botao = (
-    <button type="button" onClick={addToBag} className="btn-cta w-full" disabled={Boolean(variant && variant.estoque <= 0) || !emEstoque}>
-      {added ? 'Na sacola' : (!emEstoque ? 'Indisponível' : `Adicionar à sacola · ${moneyFromCents(preco)}`)}
+    <button type="button" onClick={addToBag} className="btn-cta w-full" disabled={Boolean(variant && variant.estoque <= 0) || !temEstoque}>
+      {added ? 'Na sacola' : (!temEstoque ? 'Indisponível' : `Adicionar à sacola · ${moneyFromCents(preco)}`)}
     </button>
   );
 
   return (
     <>
-      <Seo title={p.nome} description={(p.descricao || p.nome).slice(0, 160)} image={photos[0]?.url} type="product" jsonLd={jsonLd} />
+      <Seo title={nomeExibicao} description={(p.descricao || nomeExibicao).slice(0, 160)} image={photos[0]?.url} type="product" jsonLd={jsonLd} />
       <div className="container-x pb-28 pt-6 md:pb-16 md:pt-8">
         <nav aria-label="Trilha" className="mb-6 flex flex-wrap items-center gap-2 text-muted">
           <Link to="/" className="hover:text-ink">Início</Link>
           <span aria-hidden="true">/</span>
           {p.categoriaSlug && <Link to={`/categoria/${p.categoriaSlug}`} className="hover:text-ink">{p.categoria}</Link>}
           {p.categoria && <span aria-hidden="true">/</span>}
-          <span className="text-ink">{p.nome}</span>
+          <span className="text-ink">{nomeExibicao}</span>
         </nav>
 
         <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-10">
-          <Gallery photos={photos} nome={p.nome} />
+          <Gallery photos={photos} nome={nomeExibicao} />
 
           <div>
             {p.categoria && <p className="text-sm font-semibold uppercase tracking-[0.16em] text-cta">{p.categoria}</p>}
-            <h1 className="mt-1 font-serif text-3xl leading-tight">{nomeCurto(p.nome)}</h1>
+            <h1 className="mt-1 font-serif text-3xl leading-tight">{nomeExibicao}</h1>
             {irmaos.length > 1 ? (
               <div className="mt-3">
                 <p className="font-semibold">Tamanho: <span className="font-normal text-cta">{tamanhoDoProduto(p) || 'escolha'}</span></p>
@@ -244,12 +247,19 @@ export default function Product() {
             ))}
 
             {variant && (
-              <p className="mt-4 font-semibold">{variant.estoque > 0 ? `${variant.estoque} em estoque` : 'Indisponível neste tamanho'}</p>
+              <p className="mt-4 font-semibold">{variant.estoque > 0 ? `${variant.estoque} ${variant.estoque === 1 ? 'peça' : 'peças'} em estoque nesta combinação` : 'Indisponível nesta combinação'}</p>
             )}
-            {!variant && p.opcoes.length > 0 && <p className="mt-4 text-muted">Escolha as opções para ver o estoque.</p>}
+            {!variant && p.opcoes.length > 0 && (
+              <p className="mt-4 text-muted">
+                Escolha as opções para ver o estoque da combinação.
+                {estoqueTotal(p) > 0 && <> Total da peça: <strong className="text-ink">{estoqueTotal(p)} em estoque</strong>.</>}
+              </p>
+            )}
             {err && <p role="alert" className="mt-3 font-semibold text-cta">{err}</p>}
 
             <div ref={botaoRef} className="mt-4">{botao}</div>
+
+            {ehProdutoShort(p) && <KitOferta product={p} add={add} setOpen={setOpen} />}
 
             <div className="mt-4 space-y-3 border border-sand bg-white p-3">
               <ShippingQuote items={itensFrete} />
@@ -306,8 +316,8 @@ export default function Product() {
       <div className={`fixed inset-x-0 bottom-0 z-30 border-t border-sand bg-cream px-3 py-2 md:hidden ${sticky ? '' : 'hidden'}`}>
         <div className="flex items-center gap-3">
           <p className="min-w-0 flex-1 font-semibold">{moneyFromCents(preco)}</p>
-          <button type="button" onClick={addToBag} className="btn-cta shrink-0 px-4" disabled={!emEstoque || Boolean(variant && variant.estoque <= 0)}>
-            {added ? 'Na sacola' : (!emEstoque ? 'Indisponível' : 'Adicionar')}
+          <button type="button" onClick={addToBag} className="btn-cta shrink-0 px-4" disabled={!temEstoque || Boolean(variant && variant.estoque <= 0)}>
+            {added ? 'Na sacola' : (!temEstoque ? 'Indisponível' : 'Adicionar')}
           </button>
         </div>
       </div>

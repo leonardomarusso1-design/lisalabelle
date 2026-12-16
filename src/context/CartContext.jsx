@@ -9,9 +9,11 @@ const clamp = (qty, max) => (max == null ? qty : Math.min(qty, max));
 function reducer(state, a) {
   switch (a.type) {
     case 'add': {
-      const i = state.findIndex((x) => x.key === a.item.key);
-      if (i < 0) return [...state, { ...a.item, qty: clamp(a.item.qty, a.item.max) }];
-      return state.map((x, j) => (j === i ? { ...x, qty: clamp(x.qty + a.item.qty, x.max) } : x));
+      // Kit é um item só: quantidade travada em 1 por kit.
+      const item = a.item.kit ? { ...a.item, qty: 1, max: 1 } : a.item;
+      const i = state.findIndex((x) => x.key === item.key);
+      if (i < 0) return [...state, { ...item, qty: clamp(item.qty, item.max) }];
+      return state.map((x, j) => (j === i ? { ...x, qty: clamp(x.qty + item.qty, x.max) } : x));
     }
     case 'qty':
       return state.map((x) => (x.key === a.key ? { ...x, qty: Math.max(1, clamp(a.qty, x.max)) } : x));
@@ -25,7 +27,10 @@ function reducer(state, a) {
 }
 
 function load() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
+  try {
+    const items = JSON.parse(localStorage.getItem(KEY)) || [];
+    return items.map((item) => (item.kit ? { ...item, qty: 1, max: 1 } : item));
+  } catch { return []; }
 }
 
 export function CartProvider({ children }) {
