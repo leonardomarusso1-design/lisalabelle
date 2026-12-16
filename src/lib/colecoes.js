@@ -1,5 +1,5 @@
 // Coleções da vitrine (só exibição, sem tabela nova no banco):
-// Feminino junta as categorias reais "camisolas" + "feminino";
+// Feminino junta as categorias reais "camisolas" + "feminino" + "joias";
 // Masculino é a categoria real "shorts". Camisolas e Shorts continuam
 // acessíveis direto. Header, rodapé, filtros e bolinhas usam esta lista
 // fixa — a navegação aparece mesmo antes de a API responder.
@@ -9,8 +9,8 @@ export const COLECOES = [
   {
     slug: 'feminino',
     nome: 'Feminino',
-    categorias: ['camisolas', 'feminino'],
-    descricao: 'Camisolas e peças femininas à venda na Lisa La Belle, com estoque por variação.',
+    categorias: ['camisolas', 'feminino', 'joias'],
+    descricao: 'Camisolas, joias e peças femininas à venda na Lisa La Belle, com estoque por variação.',
   },
   {
     slug: 'masculino',
@@ -29,6 +29,12 @@ export const COLECOES = [
     nome: 'Shorts',
     categorias: ['shorts'],
     descricao: 'Shorts à venda na Lisa La Belle, com estoque por cor e tamanho.',
+  },
+  {
+    slug: 'joias',
+    nome: 'Joias',
+    categorias: ['joias'],
+    descricao: 'Joias e semijoias à venda na Lisa La Belle, peças únicas com estoque limitado.',
   },
 ];
 

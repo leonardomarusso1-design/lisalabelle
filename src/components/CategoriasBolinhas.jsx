@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom';
 import { fotoProps } from '../lib/fotos';
-import { colecaoPorSlug, contarColecao, textoContagem } from '../lib/colecoes';
-import { kitsPossiveis } from '../lib/kit';
 
 // Categorias em bolinhas logo abaixo do banner (estilo Shopify):
-// círculo com foto + nome embaixo. Rolagem horizontal no mobile,
-// centralizado no desktop. As fotos são estáticas (não esperam a API);
-// a contagem de modelos/peças entra quando o catálogo carrega.
+// círculo com foto + só o nome bonito embaixo, sem subtítulo.
+// Rolagem horizontal no mobile, centralizado no desktop.
+// Fotos estáticas (não esperam a API); Joias só aparece quando há
+// produto de joias em estoque, com a foto desse produto.
 const BOLINHAS = [
   {
     id: 'feminino',
@@ -50,18 +49,23 @@ const BOLINHAS = [
   },
 ];
 
-export default function CategoriasBolinhas({ agrupadosEmEstoque = [], status, produtoShort }) {
-  const contagem = (bolinha) => {
-    if (status !== 'ready') return ' ';
-    if (bolinha.id === 'kits') {
-      const kits = produtoShort ? kitsPossiveis(produtoShort) : 0;
-      return kits > 0
-        ? `kit com 3 · R$ 67,90`
-        : 'kit com 3 shorts';
-    }
-    const colecao = colecaoPorSlug(bolinha.id);
-    return colecao ? textoContagem(contarColecao(agrupadosEmEstoque, colecao)) : ' ';
-  };
+export default function CategoriasBolinhas({ agrupadosEmEstoque = [] }) {
+  const joia = (agrupadosEmEstoque || []).find(
+    (produto) => produto?.categoriaSlug === 'joias' && produto?.imagens?.[0]?.url,
+  );
+  const bolinhas = joia
+    ? [
+        ...BOLINHAS,
+        {
+          id: 'joias',
+          nome: 'Joias',
+          to: '/categoria/joias',
+          imagem: joia.imagens[0].url,
+          alt: joia.nome || 'Joias e semijoias',
+          posicao: 'object-center',
+        },
+      ]
+    : BOLINHAS;
 
   return (
     <section aria-labelledby="categorias-titulo" className="py-7 md:py-9">
@@ -69,7 +73,7 @@ export default function CategoriasBolinhas({ agrupadosEmEstoque = [], status, pr
         Comprar por categoria
       </h2>
       <ul className="no-scrollbar mt-5 flex snap-x gap-5 overflow-x-auto px-4 pb-1 md:justify-center md:gap-8 md:px-8">
-        {BOLINHAS.map((bolinha) => (
+        {bolinhas.map((bolinha) => (
           <li key={bolinha.id} className="shrink-0 snap-start">
             <Link
               to={bolinha.to}
@@ -85,11 +89,8 @@ export default function CategoriasBolinhas({ agrupadosEmEstoque = [], status, pr
                   draggable="false"
                 />
               </span>
-              <span className="mt-3 font-semibold leading-tight group-hover:text-cta">
+              <span className="mt-3 font-serif text-lg font-semibold leading-tight tracking-wide group-hover:text-cta md:text-xl">
                 {bolinha.nome}
-              </span>
-              <span className="mt-0.5 min-h-[1.5em] text-sm leading-snug text-ink/70">
-                {contagem(bolinha)}
               </span>
             </Link>
           </li>
