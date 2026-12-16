@@ -11,8 +11,7 @@ import { ArrowIcon, InstagramIcon } from '../components/Icons';
 import { useProducts } from '../context/ProductsContext';
 import { INSTAGRAM_URL, STORE_DESCRIPTION, STORE_NAME } from '../config';
 import { moneyFromCents } from '../lib/format';
-import { agruparProdutos, emEstoque, estoqueTotal } from '../lib/agrupar';
-import { textoContagem } from '../lib/colecoes';
+import { agruparProdutos, emEstoque } from '../lib/agrupar';
 import { KIT_PRECO_CENTAVOS, ehProdutoShort } from '../lib/kit';
 import { fotoProps } from '../lib/fotos';
 
@@ -46,7 +45,6 @@ export default function Home() {
   // Vitrine agrupada (P/M/G viram um card) e só com o que dá pra comprar.
   const agrupados = useMemo(() => agruparProdutos(products), [products]);
   const disponiveis = agrupados.filter(emEstoque);
-  const unidades = disponiveis.reduce((sum, product) => sum + estoqueTotal(product), 0);
   const produtoShort = disponiveis.find(ehProdutoShort) || null;
   // Destaque do kit aparece na hora; só some se o catálogo confirmar
   // que o short saiu de estoque.
@@ -83,11 +81,6 @@ export default function Home() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="em-estoque" className="scroll-mt-28 font-serif text-3xl md:text-4xl">Em estoque agora</h2>
-            <p className="mt-1 text-ink/75">
-              {status === 'ready' && disponiveis.length > 0
-                ? `${textoContagem({ modelos: disponiveis.length, unidades })}. Só aparece aqui o que dá pra comprar hoje.`
-                : 'Só aparece aqui o que dá pra comprar hoje.'}
-            </p>
           </div>
           <Link to="/produtos" className="inline-flex min-h-11 items-center font-semibold text-cta underline">
             Ver o catálogo completo
