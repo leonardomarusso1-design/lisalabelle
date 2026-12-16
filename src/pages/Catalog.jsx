@@ -8,6 +8,14 @@ import { useProducts } from '../context/ProductsContext';
 import { price } from '../lib/format';
 import NotFound from './NotFound';
 
+const EM_BREVE = {
+  feminino: 'Feminino',
+  masculino: 'Masculino',
+  joias: 'Joias',
+  kits: 'Kits',
+  camisolas: 'Camisolas',
+};
+
 const RANGES = [
   { id: 'all', label: 'Todos os preços', min: 0, max: Infinity },
   { id: 'a', label: 'Até R$ 50', min: 0, max: 50 },
@@ -65,7 +73,21 @@ export default function Catalog() {
     return () => { document.body.style.overflow = ''; };
   }, [sheet]);
 
-  if (slug && status === 'ready' && !catAtual) return <NotFound message="Categoria não encontrada." />;
+  if (slug && status === 'ready' && !catAtual) {
+    if (EM_BREVE[slug]) {
+      return (
+        <>
+          <Seo title={EM_BREVE[slug]} description={`${EM_BREVE[slug]} ainda não está à venda na Lisa La Belle.`} />
+          <div className="container-x py-16 text-center">
+            <h1 className="font-serif text-4xl">{EM_BREVE[slug]}</h1>
+            <p className="mt-4 text-lg text-muted">Em breve. Esta vitrine só mostra peça com dados publicados no catálogo.</p>
+            <Link to="/produtos" className="btn-cta mt-6">Ver o que está à venda</Link>
+          </div>
+        </>
+      );
+    }
+    return <NotFound message="Categoria não encontrada." />;
+  }
 
   const filters = <Filters categorias={categorias} slug={slug} range={range} setRange={setRange} onNavigate={() => setSheet(false)} />;
 
@@ -98,7 +120,7 @@ export default function Catalog() {
               <button className="btn-ghost mt-4" onClick={() => setRange('all')}>Limpar filtro</button>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-x-5 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-x-5 lg:grid-cols-4">
             {status === 'loading' && Array.from({ length: 8 }, (_, i) => <ProductCardSkeleton key={i} />)}
             {status === 'ready' && list.map((p, i) => <ProductCard key={p.sku} product={p} index={i} />)}
           </div>

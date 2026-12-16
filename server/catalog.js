@@ -1,8 +1,9 @@
 import { getDb } from './db.js';
+import { missingColumnName } from './admin.js';
 
 const PRODUCT_SELECT = `
   id, slug, name, description, price_cents, option_order, option_values, active, category_id,
-  composition, care, color_swatches,
+  composition, care, color_swatches, measurements,
   categories ( name, slug ),
   product_variants ( id, attributes, stock, price_cents, active ),
   product_images ( id, url, alt, color, position )
@@ -53,34 +54,32 @@ export function toPublicProduct(row) {
     composicao: row.composition || '',
     cuidados: row.care || '',
     coresHex: row.color_swatches && typeof row.color_swatches === 'object' ? row.color_swatches : {},
+    medidas: row.measurements || '',
   };
 }
 
-export async function listPublicProducts() {
-  const { data, error } = await getDb()
-    .from('products')
-    .select(PRODUCT_SELECT)
-    .eq('active', true)
-    .order('name');
+async function selectRows(run) {
+  let { data, error } = await run(PRODUCT_SELECT);
+  if (error && missingColumnName(error) === 'measurements') {
+    ({ data, error } = await run(PRODUCT_SELECT.replace('measurements,', '')));
+  }
   if (error) {
     const err = new Error('Não foi possível carregar os produtos.');
     err.status = 500;
     throw err;
   }
-  return (data || []).map(toPublicProduct);
+  return data || [];
+}
+
+export async function listPublicProducts() {
+  const db = getDb();
+  const data = await selectRows((columns) => db.from('products').select(columns).eq('active', true).order('name'));
+  return data.map(toPublicProduct);
 }
 
 export async function getPublicProduct(slug) {
-  const { data, error } = await getDb()
-    .from('products')
-    .select(PRODUCT_SELECT)
-    .eq('slug', slug)
-    .eq('active', true)
-    .maybeSingle();
-  if (error) {
-    const err = new Error('Não foi possível carregar o produto.');
-    err.status = 500;
-    throw err;
-  }
-  return data ? toPublicProduct(data) : null;
+  const db = getDb();
+  const data = await selectRows((columns) => db.from('products').select(columns).eq('slug', slug).eq('active', true).maybeSingle());
+  const row = Array.isArray(data) ? data[0] : data;
+  return row ? toPublicProduct(row) : null;
 }

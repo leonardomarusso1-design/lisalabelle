@@ -7,7 +7,7 @@ const LINHAS = [
   ['48 GG', '96 a 104 cm', '116 a 124 cm'],
 ];
 
-export default function SizeGuideModal({ isOpen, onClose, tipo = 'short' }) {
+export default function SizeGuideModal({ isOpen, onClose, tipo = 'short', medidas = '' }) {
   if (!isOpen) return null;
 
   return (
@@ -20,13 +20,14 @@ export default function SizeGuideModal({ isOpen, onClose, tipo = 'short' }) {
             <p className="mt-1 text-muted">
               {tipo === 'short'
                 ? 'Tabela genérica de short tactel masculino. As medidas são aproximadas e não foram tiradas desta peça.'
-                : 'A loja ainda não publicou a tabela desta peça.'}
+                : (medidas ? 'Medidas publicadas pela loja para esta peça.' : 'A loja ainda não publicou as medidas desta peça.')}
             </p>
           </div>
           <button type="button" onClick={onClose} className="flex h-11 w-11 items-center justify-center" aria-label="Fechar guia de medidas">
             <CloseIcon width={22} height={22} />
           </button>
         </div>
+        {tipo !== 'short' && medidas && <p className="mt-4 whitespace-pre-line">{medidas}</p>}
         {tipo === 'short' && (
           <table className="mt-4 w-full text-left">
             <thead className="border-b border-sand text-sm font-semibold text-muted">

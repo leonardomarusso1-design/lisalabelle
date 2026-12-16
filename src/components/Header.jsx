@@ -26,7 +26,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-sand bg-cream/95 backdrop-blur">
-      <div className="container-x flex h-16 items-center justify-between gap-3 md:h-20">
+      <div className="container-x flex h-14 items-center justify-between gap-3 md:h-16">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -42,7 +42,7 @@ export default function Header() {
             </span>
           </button>
           <Link to="/" className="flex items-center gap-2 font-serif text-xl font-bold tracking-tight md:text-2xl" aria-label="Lisa La Belle, início">
-            <img src="/logo-lb.png" alt="" width="44" height="44" className="h-10 w-10 md:h-12 md:w-12" />
+            <img src="/logo-lb.png" alt="" width="512" height="512" className="h-9 w-9 object-contain md:h-11 md:w-11" />
             Lisa La Belle
           </Link>
         </div>

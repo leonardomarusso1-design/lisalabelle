@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CloseIcon } from './Icons';
+import { fotoProps } from '../lib/fotos';
 
 export default function Gallery({ photos = [], nome }) {
   const [active, setActive] = useState(0);
@@ -69,14 +70,14 @@ export default function Gallery({ photos = [], nome }) {
           <button
             key={foto.url}
             type="button"
-            className="w-full shrink-0 snap-center bg-sand"
+            className="flex h-[58vh] w-full shrink-0 snap-center items-center justify-center bg-sand"
             onClick={() => { setActive(index); setOpen(true); }}
             aria-label={`Ampliar foto ${index + 1} de ${photos.length}`}
           >
             <img
-              src={foto.url}
+              {...fotoProps(foto.url)}
               alt={foto.alt || nome}
-              className="aspect-[3/4] w-full bg-sand object-contain object-center"
+              className="h-full w-full object-contain object-center"
               draggable="false"
               decoding="async"
               loading={index === 0 ? 'eager' : 'lazy'}
@@ -93,13 +94,13 @@ export default function Gallery({ photos = [], nome }) {
       <div className="hidden gap-3 md:flex md:flex-row-reverse md:items-start">
         <button
           type="button"
-          className="relative mx-auto aspect-[3/4] w-full max-h-[560px] max-w-[420px] bg-sand"
+          className="relative flex h-[68vh] w-full max-w-[480px] items-center justify-center bg-sand"
           onMouseMove={zoomMove}
           onClick={() => setOpen(true)}
           aria-label={`Ampliar foto ${active + 1} de ${photos.length}`}
         >
           <img
-            src={atual.url}
+            {...fotoProps(atual.url)}
             alt={atual.alt || nome}
             className="h-full w-full object-contain object-center"
             decoding="async"
@@ -117,7 +118,7 @@ export default function Gallery({ photos = [], nome }) {
                 aria-current={active === index}
                 className={`aspect-[3/4] overflow-hidden bg-sand ${active === index ? 'ring-2 ring-cta ring-offset-2' : ''}`}
               >
-                <img src={foto.url} alt="" className="h-full w-full object-contain object-center" loading="lazy" decoding="async" />
+                <img {...fotoProps(foto.url)} alt="" className="h-full w-full object-contain object-center" loading="lazy" decoding="async" />
               </button>
             ))}
           </div>
@@ -145,7 +146,7 @@ export default function Gallery({ photos = [], nome }) {
               <button type="button" className="absolute right-16 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center bg-cream" aria-label="Próxima foto" onClick={() => setActive((i) => (i === photos.length - 1 ? 0 : i + 1))}>›</button>
             </>
           )}
-          <img src={atual.url} alt={atual.alt || nome} className="max-h-[85vh] max-w-full object-contain" />
+          <img {...fotoProps(atual.url)} alt={atual.alt || nome} className="max-h-[85vh] max-w-full object-contain" />
         </div>
       )}
     </div>

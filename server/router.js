@@ -42,6 +42,26 @@ export async function handleRequest(req, res) {
       return;
     }
 
+    if (path === '/api/newsletter' && method === 'POST') {
+      if (!isDbConfigured()) {
+        send(res, 503, { erro: 'O cadastro de novidades ainda não está ligado.' });
+        return;
+      }
+      const body = await readJson(req);
+      const email = String(body?.email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 180) {
+        send(res, 400, { erro: 'Informe um e-mail válido.' });
+        return;
+      }
+      const { error } = await getDb().from('newsletter_subscribers').upsert({ email }, { onConflict: 'email' });
+      if (error) {
+        send(res, 503, { erro: 'Não foi possível guardar o e-mail agora.' });
+        return;
+      }
+      send(res, 200, { ok: true, mensagem: 'E-mail guardado. A loja usa essa lista só para novidades.' });
+      return;
+    }
+
     if (path === '/api/produtos' && method === 'GET') {
       dbOrFail();
       send(res, 200, await listPublicProducts());

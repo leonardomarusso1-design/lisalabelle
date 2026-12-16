@@ -55,7 +55,7 @@ const VAZIO = {
   nome: '', descricao: '', preco: '', ativo: true, categoriaId: '', novaCategoria: '',
   opcoes: 'Cor, Tamanho', variantes: [{ atributos: {}, estoque: 0 }], imagens: [],
   peso: '', altura: '', largura: '', comprimento: '',
-  composicao: '', cuidados: '', swatches: {},
+  composicao: '', cuidados: '', medidas: '', swatches: {},
 };
 
 export default function Painel() {
@@ -188,6 +188,7 @@ export default function Painel() {
       comprimento: medidaCampo(product.length_cm),
       composicao: product.composition || '',
       cuidados: product.care || '',
+      medidas: product.measurements || '',
       swatches: { ...(product.color_swatches || {}) },
     });
   };
@@ -213,6 +214,7 @@ export default function Painel() {
       comprimentoCm: form.comprimento,
       composicao: form.composicao,
       cuidados: form.cuidados,
+      medidas: form.medidas,
       coresHex: form.swatches,
     };
     try {
@@ -227,13 +229,14 @@ export default function Painel() {
   };
 
   const enviarFoto = async (event) => {
-    const file = event.target.files?.[0];
+    const files = [...(event.target.files || [])];
     event.target.value = '';
-    if (!file) return;
-    await subirFoto(file, (salva, atual) => ({
-      ...atual,
-      imagens: [...atual.imagens, { url: salva.url, alt: atual.nome, cor: atual.corUpload || '', posicao: atual.imagens.length }],
-    }));
+    for (const file of files) {
+      await subirFoto(file, (salva, atual) => ({
+        ...atual,
+        imagens: [...atual.imagens, { url: salva.url, alt: atual.nome, cor: atual.corUpload || '', posicao: atual.imagens.length }],
+      }));
+    }
   };
 
   const trocarFoto = async (index, event) => {
@@ -513,6 +516,9 @@ export default function Painel() {
                 <label className="grid gap-1 text-sm font-semibold">Cuidados
                   <textarea rows={3} value={form.cuidados} onChange={(e) => setForm({ ...form, cuidados: e.target.value })} className={campo} />
                 </label>
+                <label className="grid gap-1 text-sm font-semibold">Medidas da peça
+                  <textarea rows={4} value={form.medidas || ''} onChange={(e) => setForm({ ...form, medidas: e.target.value })} className={campo} placeholder="Deixe em branco até medir a peça. O texto aparece na guia de medidas." />
+                </label>
                 <label className="grid gap-1 text-sm font-semibold">Preço (reais)
                   <input required value={form.preco} onChange={(e) => setForm({ ...form, preco: e.target.value })} className={campo} inputMode="decimal" placeholder="31,90" />
                 </label>
@@ -548,7 +554,7 @@ export default function Painel() {
                 <label className="grid gap-1 text-sm font-semibold">Opções, separadas por vírgula
                   <input value={form.opcoes} onChange={(e) => setForm({ ...form, opcoes: e.target.value })} className={campo} placeholder="Cor, Tamanho" />
                 </label>
-                <p className="text-sm text-muted">Jóia sem tamanho: deixe as opções em branco e informe só o estoque. Camisola pode ter só Tamanho.</p>
+                <p className="text-sm text-muted">Jóia sem tamanho: deixe as opções em branco e informe só o estoque. Camisola pode ter Cor e Tamanho. Estoque 0 deixa a peça visível e indisponível: não invente quantidade. Para vender outro tamanho da mesma peça, adicione uma variação.</p>
                 {opcoes.length === 0 ? (
                   <label className="grid gap-1 text-sm font-semibold">Estoque
                     <input type="number" min="0" value={form.variantes[0]?.estoque ?? 0} onChange={(e) => setForm({ ...form, variantes: [{ estoque: Number(e.target.value), atributos: {} }] })} className={campo} />
@@ -589,11 +595,11 @@ export default function Painel() {
                       {coresDoForm(form).map((cor) => <option key={cor}>{cor}</option>)}
                     </select>
                   </label>
-                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={enviarFoto} className="mt-2 block w-full text-sm" />
+                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={enviarFoto} className="mt-2 block w-full text-sm" />
                   <ul className="mt-3 grid gap-3">
                     {form.imagens.map((img, index) => (
                       <li key={`${img.url}-${index}`} className="grid gap-2 border border-sand p-3 sm:grid-cols-[4.5rem_1fr]">
-                        <img src={img.url} alt="" className="h-20 w-16 bg-sand object-cover" />
+                        <img src={img.url} alt="" className="h-20 w-16 bg-sand object-contain" />
                         <div className="grid gap-2">
                           <label className="grid gap-1 text-sm font-semibold">Cor
                             <input aria-label="Cor da foto" value={img.cor} onChange={(e) => alterarFoto(index, { cor: e.target.value })} className={campo} />
@@ -723,6 +729,7 @@ function payloadPausa(product) {
     comprimentoCm: product.length_cm ?? '',
     composicao: product.composition || '',
     cuidados: product.care || '',
+    medidas: product.measurements || '',
     coresHex: product.color_swatches || {},
   };
 }

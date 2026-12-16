@@ -72,6 +72,35 @@ test('o short permanece a R$ 31,90 com as 14 variações informadas', () => {
   assert.equal(parseReaisToCents('31.90'), 3190);
 });
 
+test('as 14 camisolas custam R$ 79,90, com um tamanho cada e estoque zerado', () => {
+  const sql = readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8');
+  const mapa = sql.split('-- MAPA')[1].split('-- END_MAPA')[0];
+  const rows = [...mapa.matchAll(/^-- (camisola-[a-z0-9-]+) (P|M|G|GG) (.+) 7990 0$/gm)];
+  assert.equal(rows.length, 14);
+  const porTamanho = {};
+  for (const row of rows) {
+    porTamanho[row[2]] = (porTamanho[row[2]] || 0) + 1;
+    assert.match(sql, new RegExp(row[1]));
+  }
+  assert.deepEqual(porTamanho, { P: 2, M: 4, G: 4, GG: 4 });
+  const seed = sql.split('-- SEED_CAMISOLAS')[1].split('-- END_SEED_CAMISOLAS')[0];
+  assert.equal(seed.match(/7990, 0,/g).length, 14);
+  assert.match(sql, /measurements text not null default ''/);
+  assert.match(sql, /newsletter_subscribers/);
+  assert.equal(seed.includes('95%'), false);
+  const painel = readFileSync(new URL('../src/pages/Painel.jsx', import.meta.url), 'utf8');
+  assert.match(painel, /Medidas da peça/);
+  assert.match(painel, /multiple/);
+});
+
+test('newsletter sem banco não finge que gravou', async () => {
+  const res = await call('POST', '/api/newsletter', { email: 'ana@example.com' });
+  assert.equal(res.status, 503);
+  assert.match(res.json.erro, /ainda não está ligado/);
+  const invalido = await call('POST', '/api/newsletter', { email: 'nao-e-email' });
+  assert.equal(invalido.status, 503);
+});
+
 test('combinações sem estoque não podem ser escolhidas', () => {
   const { rows } = variantsFromSeed();
   const variantes = rows.map((row, id) => ({

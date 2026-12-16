@@ -24,7 +24,7 @@ export default function Footer() {
       <div className="container-x grid gap-10 py-14 md:grid-cols-4">
         <div className="md:col-span-1">
           <div className="flex items-center gap-3">
-            <img src="/logo-lb.png" alt="" width="56" height="56" className="h-14 w-14" />
+            <img src="/logo-lb.png" alt="" width="512" height="512" className="h-14 w-14 object-contain" />
             <span className="font-serif text-2xl font-bold">Lisa La Belle</span>
           </div>
           <p className="mt-4 max-w-xs text-cream/90">{resumo}</p>
@@ -60,12 +60,13 @@ export default function Footer() {
             <li><Link className="inline-flex min-h-11 items-center hover:underline" to="/frete">Frete</Link></li>
             <li><Link className="inline-flex min-h-11 items-center hover:underline" to="/trocas">Trocas</Link></li>
             <li><Link className="inline-flex min-h-11 items-center hover:underline" to="/privacidade">Privacidade</Link></li>
+            <li><Link className="inline-flex min-h-11 items-center hover:underline" to="/termos">Termos de uso</Link></li>
           </ul>
         </div>
 
         <div>
           <p className="font-semibold">Pagamento</p>
-          <p className="mt-3 text-cream/90">Pix, Visa, Mastercard e Elo no checkout da InfinitePay.</p>
+          <p className="mt-3 text-cream/90">Pix, Visa, Mastercard e Elo no checkout da InfinitePay. A loja não guarda o cartão.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Marca label="Pix"><PixIcon width={16} height={16} /> Pix</Marca>
             <Marca label="Visa">VISA</Marca>

@@ -4,7 +4,7 @@ export const INSTAGRAM_URL = 'https://www.instagram.com/lisalabelleofc';
 
 export const STORE_NAME = 'Lisa La Belle';
 export const STORE_DESCRIPTION =
-  'Short tactel masculino, bermuda com bolso, para praia, academia e uso casual. Você escolhe a cor e o tamanho que estão em estoque.';
+  'Peças versáteis, confortáveis e fáceis de combinar. O catálogo mostra só o que está publicado, com cor, tamanho e estoque reais.';
 
 export const FAQ = [
   {
