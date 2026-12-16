@@ -73,49 +73,76 @@ export default function Home() {
         }}
       />
 
-      <Marquee items={FAIXA} className="bg-ink py-2 text-sm text-cream" />
+      {/* BANNER PANORÂMICO — largura total sem cortes */}
+      <section aria-label="Oferta Black Friday" className="bg-dark-luxury">
+        <Link to="/categoria/shorts" className="group relative block w-full overflow-hidden">
+          <img
+            src="/banners/black-friday-kit-panoramic-v2.webp"
+            alt="Black Friday: kit com 3 shorts masculinos tactel por R$ 67,90"
+            width="1920"
+            height="480"
+            className="block w-full h-auto max-h-[420px] object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.015]"
+            fetchPriority="high"
+          />
+          <span className="absolute bottom-5 right-6 hidden items-center gap-2 rounded-sm bg-cream/95 px-6 py-3 text-xs font-bold uppercase tracking-wider text-ink shadow-xl backdrop-blur-sm transition-all duration-300 group-hover:-translate-y-1 md:inline-flex">
+            Ver oferta <ArrowIcon width={16} height={16} />
+          </span>
+        </Link>
+      </section>
 
-      <section className="container-x py-6 md:py-10">
+      <section className="bg-luxury-gradient border-b border-sand/60 py-8 md:py-14">
+        <div className="container-x">
         {status === 'offline' && (
           <p className="mb-6 text-center text-muted">O catálogo fica no banco da loja e ainda não está conectado neste ambiente.</p>
         )}
         {status === 'error' && <p className="mb-6 text-center">Não foi possível carregar as peças. Atualize a página em instantes.</p>}
-        <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-12">
+        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
           <div className="order-2 max-w-xl lg:order-1">
-            <h1 className="font-serif text-4xl leading-tight md:text-5xl">Vista o seu ritmo.</h1>
-            <p className="mt-4 text-lg text-muted">Peças versáteis, confortáveis e fáceis de combinar para a vida real.</p>
+            <span className="inline-block rounded-full bg-cta/15 px-3 py-1 text-xs font-bold uppercase tracking-widest text-cta">Coleção Lisa La Belle</span>
+            <h1 className="mt-3 font-serif text-4xl leading-tight md:text-5xl">Vista o seu ritmo.</h1>
+            <p className="mt-4 text-lg text-muted leading-relaxed">Peças versáteis, confortáveis e fáceis de combinar para a vida real.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link to="/produtos" className="btn-cta">Comprar agora <ArrowIcon width={18} height={18} /></Link>
               <Link to="/categoria/camisolas" className="btn-ghost">Conhecer a coleção</Link>
             </div>
-            <p className="mt-5 text-sm text-muted">Curadoria real · Compra segura · Envio nacional</p>
+            <p className="mt-6 text-sm text-muted">✓ Curadoria real · ✓ Compra segura · ✓ Envio nacional</p>
           </div>
-          <div className="order-1 flex h-[58vh] items-center justify-center md:h-[68vh] lg:order-2">
+          <div className="order-1 flex h-[52vh] items-center justify-center md:h-[62vh] lg:order-2">
             <Foto
               src={HERO}
               alt="Modelo veste a camisola longa vermelha, peça inteira à mostra."
-              className="h-full w-full object-contain"
+              className="h-full w-full rounded-sm object-contain drop-shadow-md"
               priority
             />
           </div>
         </div>
+        </div>
       </section>
 
-      <Reveal as="section" className="container-x py-2 md:py-4" aria-labelledby="categorias-titulo">
-        <h2 id="categorias-titulo" className="font-serif text-2xl">Categorias</h2>
-        <div className="mt-4 flex gap-3 overflow-x-auto pb-2 snap-x">
+      <Marquee items={FAIXA} className="bg-rose-gradient py-2.5 text-sm font-semibold text-cream shadow-sm" />
+
+      <Reveal as="section" className="container-x py-8 md:py-12" aria-labelledby="categorias-titulo">
+        <div className="text-center mb-6">
+          <h2 id="categorias-titulo" className="font-serif text-2xl md:text-3xl">Explore por Categoria</h2>
+          <p className="mt-1 text-sm text-muted">Encontre o estilo ideal para cada momento</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {cards.map((card) => (
             <Link
               key={card.slug}
               to={card.to}
-              className="card-lift flex h-16 shrink-0 snap-start items-center gap-2 rounded-2xl border border-sand bg-white px-3"
+              className="group flex flex-col items-center justify-center gap-2.5 rounded-xl border border-sand bg-white/80 p-4 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-cta/50 hover:shadow-md"
             >
-              {card.imagem
-                ? <Foto src={card.imagem} alt="" className="h-12 w-9 rounded-lg bg-cream object-contain" />
-                : null}
+              {card.imagem ? (
+                <div className="h-16 w-16 overflow-hidden rounded-full border border-sand bg-cream p-0.5">
+                  <Foto src={card.imagem} alt={card.nome} className="h-full w-full rounded-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                </div>
+              ) : (
+                <div className="flex h-16 w-16 items-center justify-center rounded-full border border-sand bg-sand/30 text-lg text-cta">✨</div>
+              )}
               <span className="leading-tight">
-                <span className="block font-semibold whitespace-nowrap">{card.nome}</span>
-                {card.emBreve ? <span className="text-xs text-muted">Em breve</span> : null}
+                <span className="block font-semibold text-ink group-hover:text-cta transition-colors">{card.nome}</span>
+                {card.emBreve && <span className="mt-0.5 inline-block rounded bg-sand/60 px-2 py-0.5 text-[10px] font-medium text-muted">Em breve</span>}
               </span>
             </Link>
           ))}
