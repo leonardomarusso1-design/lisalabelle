@@ -6,7 +6,7 @@ import { loadSettings, toPublicSettings } from './settings.js';
 import { confirmPayment, createCheckout, publicOrder, toPublicOrder } from './orders.js';
 import { getDb } from './db.js';
 import {
-  adminCatalog, adminOrders, removeCategory, removeProduct, saveProduct, saveSettings, uploadImage,
+  adminCatalog, adminOrders, removeCategory, removeProduct, saveCategory, saveOrderTracking, saveProduct, saveSettings, uploadImage,
 } from './admin.js';
 import { publicOption, quoteFreight, sendOrderToCart } from './shipping.js';
 
@@ -214,7 +214,17 @@ async function handleAdmin(req, res, path, method) {
     send(res, 201, await uploadImage(await readJson(req)));
     return;
   }
+  if (path === '/api/admin/categorias' && method === 'POST') {
+    const id = await saveCategory(null, await readJson(req));
+    send(res, 201, { id });
+    return;
+  }
   const categoryMatch = path.match(/^\/api\/admin\/categorias\/(\d+)$/);
+  if (categoryMatch && method === 'PUT') {
+    const id = await saveCategory(Number(categoryMatch[1]), await readJson(req));
+    send(res, 200, { id });
+    return;
+  }
   if (categoryMatch && method === 'DELETE') {
     await removeCategory(Number(categoryMatch[1]));
     send(res, 200, { ok: true });
@@ -227,6 +237,12 @@ async function handleAdmin(req, res, path, method) {
   const shipMatch = path.match(/^\/api\/admin\/pedidos\/([A-Za-z0-9-]+)\/(enviado|cancelar|estornar)$/);
   if (shipMatch && method === 'POST') {
     await orderAction(shipMatch[1], shipMatch[2]);
+    send(res, 200, { ok: true });
+    return;
+  }
+  const trackingMatch = path.match(/^\/api\/admin\/pedidos\/([A-Za-z0-9-]+)\/rastreio$/);
+  if (trackingMatch && method === 'POST') {
+    await saveOrderTracking(trackingMatch[1], await readJson(req));
     send(res, 200, { ok: true });
     return;
   }

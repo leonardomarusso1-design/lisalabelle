@@ -4,6 +4,8 @@
 
 @layer base {
   html { scroll-behavior: smooth; }
+  /* Mobile-first: nada pode gerar rolagem horizontal em 360-390px. */
+  html, body { overflow-x: clip; }
   body { @apply bg-cream font-sans text-base text-ink antialiased; }
   h1, h2, h3 { @apply font-serif font-semibold tracking-tight; }
   :focus-visible { outline: 2px solid #A85A42; outline-offset: 2px; }
@@ -11,10 +13,10 @@
 }
 
 @layer components {
-  .container-x { @apply mx-auto w-full max-w-none px-4 md:px-8 xl:px-12 2xl:px-16; }
+  .container-x { @apply mx-auto w-full max-w-[1400px] px-4 md:px-8 xl:px-12; }
   .grid-12 { @apply grid grid-cols-12 gap-x-4 md:gap-x-6; }
   .bg-luxury-gradient {
-    background: linear-gradient(135deg, #FAF8F6 0%, #F4ECE4 50%, #FAF8F6 100%);
+    background: linear-gradient(135deg, #F4EFE6 0%, #EFE6D8 50%, #F4EFE6 100%);
   }
   .bg-dark-luxury {
     background: linear-gradient(135deg, #1A1816 0%, #2C231E 55%, #12100E 100%);

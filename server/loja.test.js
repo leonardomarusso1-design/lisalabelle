@@ -460,3 +460,23 @@ function invoke(method, url, body) {
   const res = { statusCode: 200, body: '', setHeader() {}, end(payload) { this.body = payload; } };
   return handler(req, res).then(() => ({ status: res.statusCode, json: JSON.parse(res.body) }));
 }
+
+import { agruparProdutos, emEstoque, nomeCurto } from '../src/lib/agrupar.js';
+
+test('vitrine agrupa P/M/G num card só e põe em estoque primeiro', () => {
+  const base = { categoria: 'Feminino', categoriaSlug: 'feminino', opcoes: ['Cor'], valores: { Cor: ['Sortida'] }, imagens: [], coresHex: {} };
+  const produtos = [
+    { ...base, slug: 'confort-p', nome: 'Camisola Feminina Confort P', precoCentavos: 4890, variantes: [{ id: 1, estoque: 0, precoCentavos: 4890, atributos: { Cor: 'Sortida' } }] },
+    { ...base, slug: 'confort-m', nome: 'Camisola Feminina Confort M', precoCentavos: 4890, variantes: [{ id: 2, estoque: 3, precoCentavos: 4890, atributos: { Cor: 'Sortida' } }] },
+    { ...base, slug: 'confort-g', nome: 'Camisola Feminina Confort G', precoCentavos: 4890, variantes: [{ id: 3, estoque: 2, precoCentavos: 4890, atributos: { Cor: 'Sortida' } }] },
+    { slug: 'SM01', nome: 'Short Tactel Masculino Bermuda Praia Casual Academia Bolso', categoria: 'Shorts', categoriaSlug: 'shorts', opcoes: ['Cor', 'Tamanho'], valores: {}, imagens: [], coresHex: {}, precoCentavos: 3190, variantes: [{ id: 9, estoque: 5, precoCentavos: 3190, atributos: { Cor: 'Azul', Tamanho: '42 M' } }] },
+  ];
+  const agrupados = agruparProdutos(produtos);
+  assert.equal(agrupados.length, 2);
+  const camisola = agrupados.find((p) => p.nome === 'Camisola Feminina Confort');
+  assert.ok(camisola);
+  assert.equal(emEstoque(camisola), true);
+  assert.deepEqual(camisola.valores.Tamanho.sort(), ['G', 'M', 'P']);
+  assert.equal(camisola.irmaos.length, 3);
+  assert.equal(nomeCurto('Short Tactel Masculino Bermuda Praia Casual Academia Bolso'), 'Short tactel masculino');
+});

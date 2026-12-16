@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Seo from '../components/Seo';
 import { colorHex } from '../lib/colors';
@@ -74,6 +74,16 @@ export default function Painel() {
   const [meErro, setMeErro] = useState('');
   const [meAlvo, setMeAlvo] = useState('');
   const [meCode, setMeCode] = useState('');
+  const [salvando, setSalvando] = useState(false);
+  const [buscaProduto, setBuscaProduto] = useState('');
+  const [filtroCategoria, setFiltroCategoria] = useState('');
+  const [filtroStatus, setFiltroStatus] = useState('todos');
+  const [buscaPedido, setBuscaPedido] = useState('');
+  const [filtroPedido, setFiltroPedido] = useState('todos');
+  const [pedidoAberto, setPedidoAberto] = useState('');
+  const [rastreio, setRastreio] = useState({});
+  const [novaCategoriaNome, setNovaCategoriaNome] = useState('');
+  const [editandoCategoria, setEditandoCategoria] = useState(null);
 
   useEffect(() => {
     api('/api/admin/session')
@@ -115,7 +125,7 @@ export default function Painel() {
         setPedidos(lista);
         setAvisos(Array.isArray(data?.avisos) ? data.avisos : []);
       }).catch(tratar).finally(fim);
-    } else if (aba === 'produtos') {
+    } else if (aba === 'produtos' || aba === 'categorias') {
       api('/api/admin/catalogo').then((data) => {
         if (!vivo) return;
         const products = Array.isArray(data?.products) ? data.products : null;
@@ -127,6 +137,8 @@ export default function Painel() {
         setCatalogo({ products, categories });
         setAvisos(Array.isArray(data.avisos) ? data.avisos : []);
       }).catch(tratar).finally(fim);
+    } else if (aba === 'promocoes') {
+      fim();
     } else {
       api('/api/admin/configuracoes').then((data) => {
         if (!vivo) return;
@@ -140,6 +152,17 @@ export default function Painel() {
     }
     return () => { vivo = false; };
   }, [modo, aba]);
+
+  useEffect(() => {
+    if (modo !== 'app') return;
+    api('/api/admin/pedidos').then((data) => {
+      const lista = Array.isArray(data) ? data : data?.pedidos;
+      if (Array.isArray(lista)) setPedidos(lista);
+    }).catch(() => {});
+    api('/api/admin/catalogo').then((data) => {
+      if (Array.isArray(data?.products) && Array.isArray(data?.categories)) setCatalogo(data);
+    }).catch(() => {});
+  }, [modo]);
 
   const entrar = async (event) => {
     event.preventDefault();
@@ -178,6 +201,7 @@ export default function Painel() {
       opcoes: (product.option_order || []).join(', '),
       variantes: (product.product_variants || []).filter((v) => v.active).map((v) => ({
         id: v.id, atributos: v.attributes || {}, estoque: v.stock,
+        preco: v.price_cents != null ? (v.price_cents / 100).toFixed(2).replace('.', ',') : '',
       })),
       imagens: (product.product_images || []).slice().sort((a, b) => a.position - b.position).map((img, index) => ({
         url: img.url, alt: img.alt || '', cor: img.color || '', posicao: index,
@@ -193,11 +217,18 @@ export default function Painel() {
     });
   };
 
+  useEffect(() => {
+    if (!aviso) return undefined;
+    const t = setTimeout(() => setAviso(''), 5000);
+    return () => clearTimeout(t);
+  }, [aviso]);
+
   const opcoes = form.opcoes.split(',').map((item) => item.trim()).filter(Boolean);
 
   const salvarProduto = async (event) => {
     event.preventDefault();
     setErro('');
+    setSalvando(true);
     const body = {
       nome: form.nome,
       descricao: form.descricao,
@@ -206,7 +237,8 @@ export default function Painel() {
       categoriaId: form.categoriaId || null,
       novaCategoria: form.novaCategoria,
       opcoes,
-      variantes: opcoes.length ? form.variantes : [{ estoque: Number(form.variantes[0]?.estoque || 0), atributos: {} }],
+      variantes: (opcoes.length ? form.variantes : [{ estoque: Number(form.variantes[0]?.estoque || 0), atributos: {} }])
+        .map((v) => ({ ...v, precoCentavos: v.preco ? Number(reaisParaCentavos(v.preco)) || null : null })),
       imagens: form.imagens.map((img, index) => ({ ...img, posicao: index })),
       pesoKg: form.peso,
       alturaCm: form.altura,
@@ -222,9 +254,90 @@ export default function Painel() {
       else await api(`/api/admin/produtos/${editando}`, { method: 'PUT', body: JSON.stringify(body) });
       setEditando(null);
       setCatalogo(await api('/api/admin/catalogo'));
-      setAviso('Produto salvo.');
+      setAviso('Produto salvo. Já vale na loja.');
     } catch (err) {
       setErro(err.message);
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const duplicarProduto = async (product) => {
+    if (!window.confirm(`Duplicar "${product.name}"? A cópia nasce pausada, para você ajustar antes de publicar.`)) return;
+    setErro('');
+    setSalvando(true);
+    try {
+      const payload = payloadPausa(product);
+      await api('/api/admin/produtos', {
+        method: 'POST',
+        body: JSON.stringify({ ...payload, nome: `${product.name} (cópia)`, ativo: false, slug: '' }),
+      });
+      setCatalogo(await api('/api/admin/catalogo'));
+      setAviso('Produto duplicado e pausado. Edite a cópia e publique quando estiver pronta.');
+    } catch (err) {
+      setErro(err.message);
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const recarregar = async () => {
+    setErro('');
+    setCarregandoAba(true);
+    try {
+      if (aba === 'pedidos') {
+        const data = await api('/api/admin/pedidos');
+        setPedidos(Array.isArray(data) ? data : data.pedidos || []);
+      } else if (aba === 'produtos' || aba === 'categorias') {
+        setCatalogo(await api('/api/admin/catalogo'));
+      } else if (aba === 'loja') {
+        setConfig(await api('/api/admin/configuracoes'));
+      }
+      setAviso('Lista atualizada.');
+    } catch (err) {
+      setErro(err.message);
+    } finally {
+      setCarregandoAba(false);
+    }
+  };
+
+  const salvarCategoria = async (event) => {
+    event.preventDefault();
+    setErro('');
+    setSalvando(true);
+    try {
+      if (editandoCategoria) {
+        await api(`/api/admin/categorias/${editandoCategoria}`, { method: 'PUT', body: JSON.stringify({ nome: novaCategoriaNome }) });
+        setAviso('Categoria salva.');
+      } else {
+        await api('/api/admin/categorias', { method: 'POST', body: JSON.stringify({ nome: novaCategoriaNome }) });
+        setAviso('Categoria criada.');
+      }
+      setNovaCategoriaNome('');
+      setEditandoCategoria(null);
+      setCatalogo(await api('/api/admin/catalogo'));
+    } catch (err) {
+      setErro(err.message);
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const salvarRastreio = async (code) => {
+    setErro('');
+    setSalvando(true);
+    try {
+      await api(`/api/admin/pedidos/${code}/rastreio`, {
+        method: 'POST',
+        body: JSON.stringify({ rastreio: rastreio[code] ?? '' }),
+      });
+      const data = await api('/api/admin/pedidos');
+      setPedidos(Array.isArray(data) ? data : data.pedidos || []);
+      setAviso(`Rastreio do pedido ${code} salvo.`);
+    } catch (err) {
+      setErro(err.message);
+    } finally {
+      setSalvando(false);
     }
   };
 
@@ -395,8 +508,9 @@ export default function Painel() {
 
         {modo === 'app' && (
           <>
-            <div className="flex gap-2 overflow-x-auto">
-              {[['pedidos', 'Pedidos'], ['produtos', 'Produtos'], ['loja', 'Dados da loja']].map(([id, rotulo]) => (
+            <Dashboard pedidos={pedidos} catalogo={catalogo} irPara={setAba} />
+            <div className="mt-6 flex gap-2 overflow-x-auto pb-1">
+              {[['pedidos', 'Pedidos'], ['produtos', 'Produtos'], ['categorias', 'Categorias'], ['promocoes', 'Promoções'], ['loja', 'Dados da loja']].map(([id, rotulo]) => (
                 <button key={id} type="button" onClick={() => { setAba(id); setEditando(null); setErro(''); }} className={`min-h-11 shrink-0 border px-4 font-semibold ${aba === id ? 'border-ink bg-ink text-cream' : 'border-sand'}`}>
                   {rotulo}
                 </button>
@@ -404,13 +518,37 @@ export default function Painel() {
             </div>
             {erro && <p className="mt-4 text-sm font-semibold text-cta" role="alert">{erro}</p>}
             {avisos.map((texto) => <p key={texto} className="mt-3 border border-sand bg-white p-3 text-sm" role="status">{texto}</p>)}
-            {aviso && <p className="mt-4 text-sm font-semibold text-green-800">{aviso}</p>}
+            <div className="mt-3 flex items-center gap-3">
+              <button type="button" className="btn-ghost px-4 py-2" onClick={recarregar} disabled={carregandoAba}>
+                {carregandoAba ? 'Atualizando…' : 'Atualizar lista'}
+              </button>
+            </div>
+            {aviso && (
+              <p className="fixed bottom-5 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded bg-ink px-4 py-3 text-center text-sm font-semibold text-cream shadow-xl" role="status">
+                ✓ {aviso}
+              </p>
+            )}
             {carregandoAba && <p className="mt-4">Carregando…</p>}
 
             {aba === 'pedidos' && (
               <div className="mt-6 grid gap-4">
+                <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
+                  <label className="grid gap-1 text-sm font-semibold">Buscar pedido
+                    <input value={buscaPedido} onChange={(e) => setBuscaPedido(e.target.value)} className={campo} placeholder="Código, nome, e-mail ou telefone" />
+                  </label>
+                  <label className="grid gap-1 text-sm font-semibold">Situação
+                    <select value={filtroPedido} onChange={(e) => setFiltroPedido(e.target.value)} className={campo}>
+                      <option value="todos">Todas</option>
+                      <option value="pendente">Aguardando pagamento</option>
+                      <option value="pago">Pago</option>
+                      <option value="enviado">Enviado</option>
+                      <option value="cancelado">Cancelado</option>
+                      <option value="estornado">Estornado</option>
+                    </select>
+                  </label>
+                </div>
                 {!carregandoAba && pedidos.length === 0 && <p>Nenhum pedido ainda.</p>}
-                {(Array.isArray(pedidos) ? pedidos : []).map((pedido) => (
+                {filtrarPedidos(pedidos, buscaPedido, filtroPedido).map((pedido) => (
                   <article key={pedido.code} className="border border-sand bg-white p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <h2 className="font-semibold">{pedido.code}</h2>
@@ -447,6 +585,43 @@ export default function Painel() {
                       ) : <p className="mt-2 text-sm">Este pedido não tem um serviço do Melhor Envio. O frete foi grátis ou um valor fixo, sem cotação.</p>
                     )}
                     {pedido.attention && <p className="mt-2 text-sm text-cta">{pedido.attention}</p>}
+                    <div className="mt-3 grid gap-2 border-t border-sand pt-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                      <label className="grid gap-1 text-sm font-semibold">Rastreio / status de envio
+                        <input
+                          value={rastreio[pedido.code] ?? pedido.shipping_status ?? ''}
+                          onChange={(e) => setRastreio({ ...rastreio, [pedido.code]: e.target.value })}
+                          className={campo}
+                          placeholder="Ex.: código de rastreio ou “postado nos Correios”"
+                        />
+                      </label>
+                      <button type="button" className="btn-ghost px-4 py-2" disabled={salvando} onClick={() => salvarRastreio(pedido.code)}>
+                        Salvar rastreio
+                      </button>
+                    </div>
+                    <button type="button" className="mt-2 min-h-11 text-sm font-semibold text-cta underline" onClick={() => setPedidoAberto(pedidoAberto === pedido.code ? '' : pedido.code)}>
+                      {pedidoAberto === pedido.code ? 'Fechar detalhes' : 'Ver endereço e detalhes'}
+                    </button>
+                    {pedidoAberto === pedido.code && (
+                      <div className="mt-2 border border-sand bg-cream p-3 text-sm">
+                        <p><strong>Endereço:</strong> {enderecoTexto(pedido.address) || 'Não informado no pedido.'}</p>
+                        <p className="mt-1"><strong>Pagamento:</strong> {pedido.capture_method || '—'}{pedido.paid_at ? ` · pago em ${new Date(pedido.paid_at).toLocaleString('pt-BR')}` : ''}</p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <button type="button" className="btn-ghost px-4 py-2" onClick={() => navigator.clipboard?.writeText(pedido.code).then(() => setAviso('Código do pedido copiado.')).catch(() => {})}>
+                            Copiar código
+                          </button>
+                          {pedido.customer_phone && (
+                            <a className="btn-ghost px-4 py-2" target="_blank" rel="noreferrer" href={`https://wa.me/${String(pedido.customer_phone).replace(/\D/g, '')}?text=${encodeURIComponent(`Olá, ${pedido.customer_name || ''}! É da Lisa La Belle, sobre o pedido ${pedido.code}.`)}`}>
+                              Chamar no WhatsApp
+                            </a>
+                          )}
+                          {pedido.customer_email && (
+                            <a className="btn-ghost px-4 py-2" href={`mailto:${pedido.customer_email}?subject=${encodeURIComponent(`Pedido ${pedido.code} — Lisa La Belle`)}`}>
+                              Enviar e-mail
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    )}
                     <div className="mt-3 flex flex-wrap gap-2">
                       {pedido.status === 'pago' && <button type="button" className="btn-ghost px-4 py-2" onClick={() => acaoPedido(pedido.code, 'enviado')}>Marcar enviado</button>}
                       {pedido.status === 'pendente' && <button type="button" className="btn-ghost px-4 py-2" onClick={() => acaoPedido(pedido.code, 'cancelar')}>Cancelar</button>}
@@ -460,18 +635,53 @@ export default function Painel() {
 
             {aba === 'produtos' && !editando && (
               <div className="mt-6">
-                <button type="button" className="btn-cta" onClick={() => abrir(null)}>Novo produto</button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button type="button" className="btn-cta" onClick={() => abrir(null)}>+ Novo produto</button>
+                  <p className="text-sm text-ink/75">{catalogo.products.length} produtos cadastrados</p>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  <label className="grid gap-1 text-sm font-semibold">Buscar produto
+                    <input value={buscaProduto} onChange={(e) => setBuscaProduto(e.target.value)} className={campo} placeholder="Nome do produto" />
+                  </label>
+                  <label className="grid gap-1 text-sm font-semibold">Categoria
+                    <select value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} className={campo}>
+                      <option value="">Todas</option>
+                      {catalogo.categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="grid gap-1 text-sm font-semibold">Situação
+                    <select value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)} className={campo}>
+                      <option value="todos">Todos</option>
+                      <option value="ativo">À venda</option>
+                      <option value="pausado">Pausado</option>
+                      <option value="sem-estoque">Sem estoque</option>
+                      <option value="com-estoque">Com estoque</option>
+                    </select>
+                  </label>
+                </div>
                 <div className="mt-4 grid gap-3">
-                  {catalogo.products.map((product) => {
+                  {filtrarProdutos(catalogo.products, buscaProduto, filtroCategoria, filtroStatus).map((product) => {
                     const estoque = (product.product_variants || []).reduce((sum, variant) => sum + (variant.active ? variant.stock : 0), 0);
                     return (
                       <article key={product.id} className="flex flex-col gap-3 border border-sand bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                          <h2 className="font-semibold">{product.name}</h2>
-                          <p className="text-sm text-muted">{moneyFromCents(product.price_cents)} · {estoque} em estoque · {product.active ? 'à venda' : 'pausado'}</p>
+                        <div className="flex items-center gap-3">
+                          {product.product_images?.[0]?.url
+                            ? <img src={product.product_images[0].url} alt="" className="h-16 w-14 shrink-0 rounded object-cover" />
+                            : <span className="flex h-16 w-14 shrink-0 items-center justify-center rounded bg-sand text-xs font-semibold">Sem foto</span>}
+                          <div>
+                            <h2 className="font-semibold">{product.name}</h2>
+                            <p className="text-sm text-ink/75">
+                              {moneyFromCents(product.price_cents)} ·{' '}
+                              <span className={estoque === 0 ? 'font-bold text-cta' : ''}>{estoque} em estoque</span>
+                              {' '}· {product.active ? 'à venda' : 'pausado'}
+                              {product.categories?.name ? ` · ${product.categories.name}` : ''}
+                            </p>
+                          </div>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <button type="button" className="btn-ghost px-4 py-2" onClick={() => abrir(product)}>Editar</button>
+                          <button type="button" className="btn-ghost px-4 py-2" disabled={salvando} onClick={() => duplicarProduto(product)}>Duplicar</button>
+                          <Link to={`/produto/${product.slug}`} target="_blank" className="btn-ghost px-4 py-2">Ver na loja</Link>
                           <button type="button" className="btn-ghost px-4 py-2" onClick={() => api(`/api/admin/produtos/${product.id}`, { method: 'PUT', body: JSON.stringify(payloadPausa(product)) }).then(() => api('/api/admin/catalogo').then(setCatalogo)).catch((err) => setErro(err.message))}>
                             {product.active ? 'Pausar' : 'Publicar'}
                           </button>
@@ -492,7 +702,7 @@ export default function Painel() {
                       {catalogo.categories.map((cat) => (
                         <li key={cat.id} className="flex items-center justify-between gap-3 border border-sand px-3 py-2">
                           <span>{cat.name}</span>
-                          <button type="button" className="underline" onClick={() => api(`/api/admin/categorias/${cat.id}`, { method: 'DELETE' }).then(() => api('/api/admin/catalogo').then(setCatalogo)).catch((err) => setErro(err.message))}>Excluir</button>
+                          <button type="button" className="underline" onClick={() => { if (window.confirm(`Excluir a categoria ${cat.name}?`)) api(`/api/admin/categorias/${cat.id}`, { method: 'DELETE' }).then(() => api('/api/admin/catalogo').then(setCatalogo)).catch((err) => setErro(err.message)); }}>Excluir</button>
                         </li>
                       ))}
                     </ul>
@@ -519,6 +729,11 @@ export default function Painel() {
                 <label className="grid gap-1 text-sm font-semibold">Medidas da peça
                   <textarea rows={4} value={form.medidas || ''} onChange={(e) => setForm({ ...form, medidas: e.target.value })} className={campo} placeholder="Deixe em branco até medir a peça. O texto aparece na guia de medidas." />
                 </label>
+                <p className="border border-sand bg-white p-3 text-sm text-ink/80">
+                  Preço promocional com preço antigo riscado ainda não existe no banco.
+                  Por enquanto, baixe o preço aqui (ou o preço de uma variação abaixo) —
+                  a loja mostra o preço novo, sem riscar o antigo.
+                </p>
                 <label className="grid gap-1 text-sm font-semibold">Preço (reais)
                   <input required value={form.preco} onChange={(e) => setForm({ ...form, preco: e.target.value })} className={campo} inputMode="decimal" placeholder="31,90" />
                 </label>
@@ -570,11 +785,20 @@ export default function Painel() {
                             setForm({ ...form, variantes });
                           }} className={campo} />
                         ))}
-                        <input aria-label="Estoque" type="number" min="0" value={variant.estoque} onChange={(e) => {
-                          const variantes = form.variantes.slice();
-                          variantes[index] = { ...variant, estoque: Number(e.target.value) };
-                          setForm({ ...form, variantes });
-                        }} className={campo} />
+                        <label className="grid gap-1 text-sm font-semibold">Estoque
+                          <input aria-label="Estoque" type="number" min="0" value={variant.estoque} onChange={(e) => {
+                            const variantes = form.variantes.slice();
+                            variantes[index] = { ...variant, estoque: Number(e.target.value) };
+                            setForm({ ...form, variantes });
+                          }} className={campo} />
+                        </label>
+                        <label className="grid gap-1 text-sm font-semibold">Preço desta variação (opcional)
+                          <input aria-label="Preço desta variação" value={variant.preco || ''} placeholder="Igual ao preço do produto" inputMode="decimal" onChange={(e) => {
+                            const variantes = form.variantes.slice();
+                            variantes[index] = { ...variant, preco: e.target.value };
+                            setForm({ ...form, variantes });
+                          }} className={campo} />
+                        </label>
                         <button type="button" className="text-sm underline" onClick={() => setForm({ ...form, variantes: form.variantes.filter((_, i) => i !== index) })}>Remover</button>
                       </div>
                     ))}
@@ -632,10 +856,100 @@ export default function Painel() {
                   </fieldset>
                 )}
                 <div className="flex flex-wrap gap-3">
-                  <button className="btn-cta" type="submit">Salvar</button>
+                  <button className="btn-cta" type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar produto'}</button>
                   <button type="button" className="btn-ghost" onClick={() => setEditando(null)}>Cancelar</button>
                 </div>
               </form>
+            )}
+
+
+            {aba === 'categorias' && (
+              <div className="mt-6 grid max-w-2xl gap-6">
+                <form onSubmit={salvarCategoria} className="grid gap-3 border border-sand bg-white p-4">
+                  <h2 className="font-serif text-2xl">{editandoCategoria ? 'Editar categoria' : 'Nova categoria'}</h2>
+                  <label className="grid gap-1 text-sm font-semibold">Nome da categoria
+                    <input required value={novaCategoriaNome} onChange={(e) => setNovaCategoriaNome(e.target.value)} className={campo} placeholder="Ex.: Camisolas, Shorts, Conjuntos" />
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="submit" className="btn-cta" disabled={salvando}>
+                      {salvando ? 'Salvando…' : editandoCategoria ? 'Salvar categoria' : 'Criar categoria'}
+                    </button>
+                    {editandoCategoria && (
+                      <button type="button" className="btn-ghost" onClick={() => { setEditandoCategoria(null); setNovaCategoriaNome(''); }}>
+                        Cancelar edição
+                      </button>
+                    )}
+                  </div>
+                </form>
+
+                <div>
+                  <h2 className="font-semibold">Categorias da loja</h2>
+                  <p className="mt-1 text-sm text-ink/75">
+                    A ordem no site é alfabética por enquanto. Ordenar manualmente precisa de uma
+                    coluna nova no banco (SQL pronto em supabase/migrations, ainda não aplicado).
+                  </p>
+                  <ul className="mt-3 grid gap-2">
+                    {catalogo.categories.map((cat) => {
+                      const total = catalogo.products.filter((prod) => prod.category_id === cat.id).length;
+                      return (
+                        <li key={cat.id} className="flex flex-wrap items-center justify-between gap-3 border border-sand bg-white px-4 py-3">
+                          <span>
+                            <strong>{cat.name}</strong>
+                            <span className="block text-sm text-ink/75">/categoria/{cat.slug} · {total} {total === 1 ? 'produto' : 'produtos'}</span>
+                          </span>
+                          <span className="flex flex-wrap gap-2">
+                            <button type="button" className="btn-ghost px-4 py-2" onClick={() => { setEditandoCategoria(cat.id); setNovaCategoriaNome(cat.name); }}>
+                              Editar
+                            </button>
+                            <Link to={`/categoria/${cat.slug}`} target="_blank" className="btn-ghost px-4 py-2">Ver na loja</Link>
+                            <button
+                              type="button"
+                              className="btn-ghost px-4 py-2"
+                              onClick={() => {
+                                if (!window.confirm(`Excluir a categoria ${cat.name}? Só dá para excluir categoria sem produtos.`)) return;
+                                api(`/api/admin/categorias/${cat.id}`, { method: 'DELETE' })
+                                  .then(() => api('/api/admin/catalogo').then(setCatalogo))
+                                  .then(() => setAviso('Categoria excluída.'))
+                                  .catch((err) => setErro(err.message));
+                              }}
+                            >
+                              Excluir
+                            </button>
+                          </span>
+                        </li>
+                      );
+                    })}
+                    {catalogo.categories.length === 0 && !carregandoAba && <li>Nenhuma categoria criada ainda.</li>}
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {aba === 'promocoes' && (
+              <div className="mt-6 grid max-w-2xl gap-4">
+                <h2 className="font-serif text-2xl">Promoções, cupons e banner</h2>
+                <div className="border border-sand bg-white p-4">
+                  <p className="font-semibold">Ainda não dá para criar cupom nem banner por aqui.</p>
+                  <p className="mt-2 text-ink/80">
+                    O banco da loja ainda não tem tabela de cupons, banner da home nem preço antigo
+                    riscado. Sem isso, um botão aqui seria enfeite e não funcionaria na compra.
+                  </p>
+                  <p className="mt-2 text-ink/80">
+                    O SQL para criar essas estruturas ficou pronto em
+                    {' '}<code>supabase/migrations/20261216_painel_melhorias.sql</code>, mas
+                    {' '}<strong>não foi aplicado</strong> no Supabase. Depois de rodar esse SQL
+                    (com a sua autorização), esta aba ganha: criar cupom com desconto e validade,
+                    trocar o banner da home e preço promocional com o antigo riscado.
+                  </p>
+                  <p className="mt-2 text-ink/80">
+                    Enquanto isso, promoção de verdade é baixar o preço do produto na aba Produtos —
+                    a loja mostra o preço novo na hora.
+                  </p>
+                  <button type="button" className="btn-cta mt-4" onClick={() => setAba('produtos')}>
+                    Ir para Produtos e baixar preço
+                  </button>
+                </div>
+              </div>
             )}
 
             {aba === 'loja' && (
@@ -684,7 +998,7 @@ export default function Painel() {
                     </label>
                   ))}
                 </fieldset>
-                <button className="btn-cta" type="submit">Salvar dados</button>
+                <button className="btn-cta" type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar dados da loja'}</button>
               </form>
             )}
           </>
@@ -693,6 +1007,78 @@ export default function Painel() {
     </div>
   );
 }
+
+function Dashboard({ pedidos, catalogo, irPara }) {
+  const produtos = catalogo?.products || [];
+  const estoqueDe = (prod) => (prod.product_variants || []).reduce(
+    (sum, v) => sum + (v.active ? v.stock : 0), 0,
+  );
+  const ativos = produtos.filter((prod) => prod.active).length;
+  const semEstoque = produtos.filter((prod) => prod.active && estoqueDe(prod) === 0).length;
+  const aguardando = (pedidos || []).filter((ped) => ped.status === 'pendente').length;
+  const pagos = (pedidos || []).filter((ped) => ped.status === 'pago').length;
+  const cartoes = [
+    ['Produtos à venda', ativos, 'produtos'],
+    ['Sem estoque', semEstoque, 'produtos'],
+    ['Pedidos aguardando pagamento', aguardando, 'pedidos'],
+    ['Pedidos pagos para enviar', pagos, 'pedidos'],
+  ];
+  return (
+    <section aria-label="Resumo da loja" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {cartoes.map(([rotulo, valor, aba]) => (
+        <button
+          key={rotulo}
+          type="button"
+          onClick={() => irPara(aba)}
+          className="border border-sand bg-white p-4 text-left transition hover:border-cta"
+        >
+          <span className="block font-serif text-3xl">{valor}</span>
+          <span className="mt-1 block text-sm font-semibold text-ink/75">{rotulo}</span>
+        </button>
+      ))}
+    </section>
+  );
+}
+
+function filtrarProdutos(products, busca, categoriaId, status) {
+  const termo = String(busca || '').trim().toLowerCase();
+  return (products || []).filter((product) => {
+    if (termo && !product.name.toLowerCase().includes(termo)) return false;
+    if (categoriaId && String(product.category_id || '') !== String(categoriaId)) return false;
+    const estoque = (product.product_variants || []).reduce(
+      (sum, v) => sum + (v.active ? v.stock : 0), 0,
+    );
+    if (status === 'ativo' && !product.active) return false;
+    if (status === 'pausado' && product.active) return false;
+    if (status === 'sem-estoque' && estoque > 0) return false;
+    if (status === 'com-estoque' && estoque === 0) return false;
+    return true;
+  });
+}
+
+function filtrarPedidos(pedidos, busca, status) {
+  const termo = String(busca || '').trim().toLowerCase();
+  return (Array.isArray(pedidos) ? pedidos : []).filter((pedido) => {
+    if (status !== 'todos' && pedido.status !== status) return false;
+    if (!termo) return true;
+    const texto = [pedido.code, pedido.customer_name, pedido.customer_email, pedido.customer_phone]
+      .filter(Boolean).join(' ').toLowerCase();
+    return texto.includes(termo);
+  });
+}
+
+function enderecoTexto(address) {
+  if (!address || typeof address !== 'object') return '';
+  const partes = [
+    address.street && `${address.street}${address.number ? `, ${address.number}` : ''}`,
+    address.complement,
+    address.neighborhood,
+    address.city && `${address.city}${address.state ? `/${address.state}` : ''}`,
+    address.cep && `CEP ${address.cep}`,
+  ].filter(Boolean);
+  return partes.join(' · ');
+}
+
 
 function rotuloStatus(status) {
   return {

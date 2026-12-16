@@ -29,8 +29,8 @@ export default function Gallery({ photos = [], nome }) {
 
   if (!photos?.length) {
     return (
-      <div className="flex aspect-[3/4] w-full max-w-[420px] items-center justify-center bg-sand px-6 text-center" role="img" aria-label={`Foto de ${nome} em breve`}>
-        <p className="font-semibold">Foto em breve</p>
+      <div className="flex aspect-[3/4] w-full max-w-[420px] items-center justify-center bg-sand px-6 text-center" role="img" aria-label={`Sem foto publicada de ${nome}`}>
+        <p className="font-semibold">Sem foto publicada</p>
       </div>
     );
   }
@@ -70,14 +70,14 @@ export default function Gallery({ photos = [], nome }) {
           <button
             key={foto.url}
             type="button"
-            className="flex h-[58vh] w-full shrink-0 snap-center items-center justify-center bg-sand"
+            className="flex aspect-[3/4] w-full shrink-0 snap-center items-center justify-center overflow-hidden bg-sand"
             onClick={() => { setActive(index); setOpen(true); }}
             aria-label={`Ampliar foto ${index + 1} de ${photos.length}`}
           >
             <img
               {...fotoProps(foto.url)}
               alt={foto.alt || nome}
-              className="h-full w-full object-contain object-center"
+              className="h-full w-full object-cover object-center"
               draggable="false"
               decoding="async"
               loading={index === 0 ? 'eager' : 'lazy'}
@@ -94,7 +94,7 @@ export default function Gallery({ photos = [], nome }) {
       <div className="hidden gap-3 md:flex md:flex-row-reverse md:items-start">
         <button
           type="button"
-          className="relative flex h-[68vh] w-full max-w-[480px] items-center justify-center bg-sand"
+          className="relative flex aspect-[3/4] w-full max-w-[480px] items-center justify-center overflow-hidden bg-sand"
           onMouseMove={zoomMove}
           onClick={() => setOpen(true)}
           aria-label={`Ampliar foto ${active + 1} de ${photos.length}`}
@@ -102,7 +102,7 @@ export default function Gallery({ photos = [], nome }) {
           <img
             {...fotoProps(atual.url)}
             alt={atual.alt || nome}
-            className="h-full w-full object-contain object-center"
+            className="h-full w-full object-cover object-center"
             decoding="async"
             fetchPriority="high"
           />
@@ -118,7 +118,7 @@ export default function Gallery({ photos = [], nome }) {
                 aria-current={active === index}
                 className={`aspect-[3/4] overflow-hidden bg-sand ${active === index ? 'ring-2 ring-cta ring-offset-2' : ''}`}
               >
-                <img {...fotoProps(foto.url)} alt="" className="h-full w-full object-contain object-center" loading="lazy" decoding="async" />
+                <img {...fotoProps(foto.url)} alt="" className="h-full w-full object-cover object-center" loading="lazy" decoding="async" />
               </button>
             ))}
           </div>

@@ -15,12 +15,10 @@ export default function Footer() {
   const store = useStore();
   const { categorias } = useProducts();
   const wa = store.whatsapp ? `https://wa.me/${store.whatsapp}` : '';
-  const resumo = categorias.length
-    ? `${categorias.map((cat) => cat.nome).join(', ')}, com o que está em estoque.`
-    : 'Peças com o estoque publicado na loja.';
+  const resumo = 'Da coragem, ao estilo! Casual & essencial — camisolas, conjuntos e shorts com estoque real.';
 
   return (
-    <footer className="mt-16 bg-ink text-cream">
+    <footer className="mt-16 bg-ink pb-20 text-cream md:pb-0">
       <div className="container-x grid gap-10 py-14 md:grid-cols-4">
         <div className="md:col-span-1">
           <div className="flex items-center gap-3">
@@ -36,7 +34,7 @@ export default function Footer() {
             )}
             {store.instagram && (
               <a href={store.instagram} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 border border-cream/40 px-4 font-semibold">
-                <InstagramIcon /> Instagram
+                <InstagramIcon /> @lisalabelleofc
               </a>
             )}
           </div>

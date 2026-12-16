@@ -12,6 +12,7 @@ import { useStore } from '../context/StoreContext';
 import { colorHex, swatchInk } from '../lib/colors';
 import { moneyFromCents } from '../lib/format';
 import { describeAttributes, findVariant, isValueAvailable, photosFor } from '../lib/variants';
+import { agruparProdutos, emEstoque, irmaosDe, nomeCurto, tamanhoDoProduto } from '../lib/agrupar';
 import NotFound from './NotFound';
 
 export default function Product() {
@@ -65,7 +66,10 @@ export default function Product() {
   const emEstoque = variant ? variant.estoque > 0 : p.variantes.some((item) => item.estoque > 0);
   const podeComprar = Boolean(variant && variant.estoque > 0);
   const guiaShort = /short/i.test(`${p.categoria} ${p.nome}`);
-  const relacionados = products.filter((item) => item.slug !== p.slug).slice(0, 4);
+  const irmaos = irmaosDe(products, p);
+  const relacionados = agruparProdutos(products)
+    .filter((item) => emEstoque(item) && !irmaos.some((i) => i.slug === item.slug))
+    .slice(0, 4);
   const itensFrete = variant
     ? [{ variantId: variant.id, quantity: 1 }]
     : [{ productId: p.id, quantity: 1 }];
@@ -151,14 +155,36 @@ export default function Product() {
 
           <div>
             {p.categoria && <p className="text-sm font-semibold uppercase tracking-[0.16em] text-cta">{p.categoria}</p>}
-            <h1 className="mt-1 font-serif text-3xl leading-tight">{p.nome}</h1>
-            {tamanhos.length === 1 && (
-              <p className="mt-2 text-lg font-semibold">Tamanho {tamanhos[0]}. É o único tamanho desta peça.</p>
+            <h1 className="mt-1 font-serif text-3xl leading-tight">{nomeCurto(p.nome)}</h1>
+            {irmaos.length > 1 ? (
+              <div className="mt-3">
+                <p className="font-semibold">Tamanho: <span className="font-normal text-cta">{tamanhoDoProduto(p) || 'escolha'}</span></p>
+                <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Outros tamanhos desta peça">
+                  {irmaos.map((irmao) => {
+                    const tam = tamanhoDoProduto(irmao);
+                    const atual = irmao.slug === p.slug;
+                    const disponivel = emEstoque(irmao);
+                    return (
+                      <Link
+                        key={irmao.slug}
+                        to={`/produto/${irmao.slug}`}
+                        aria-current={atual ? 'page' : undefined}
+                        className={`inline-flex min-h-11 min-w-11 items-center justify-center border px-4 font-semibold ${atual ? 'border-ink bg-ink text-cream' : 'border-ink/30 bg-white'} ${disponivel ? '' : 'text-ink/50 line-through'}`}
+                        title={disponivel ? `Tamanho ${tam}` : `Tamanho ${tam}, esgotado`}
+                      >
+                        {tam || irmao.nome}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : tamanhos.length === 1 && (
+              <p className="mt-2 text-lg font-semibold">Tamanho {tamanhos[0]}</p>
             )}
             <p className="mt-3 font-serif text-3xl">{moneyFromCents(preco)}</p>
-            <p className="mt-2 text-muted">Parcele no cartão no checkout da InfinitePay.</p>
+            <p className="mt-2 text-ink/75">Pix ou cartão no checkout da InfinitePay. A loja não guarda o cartão.</p>
 
-            {p.opcoes.map((opcao) => (
+            {p.opcoes.filter((opcao) => !(opcao === 'Tamanho' && irmaos.length > 1)).map((opcao) => (
               <div key={opcao} className="mt-4">
                 <div className="flex items-center justify-between gap-3">
                   <p className="font-semibold">{opcao}: <span className="font-normal text-cta">{selecionado[opcao] || 'escolha'}</span></p>
@@ -172,6 +198,13 @@ export default function Product() {
                   {(p.valores[opcao] || []).map((valor) => {
                     const disponivel = isValueAvailable(p.variantes, p.opcoes, selecionado, opcao, valor);
                     const ativo = selecionado[opcao] === valor;
+                    if (opcao === 'Cor' && /^sortid/i.test(valor)) {
+                      return (
+                        <p key={valor} className="border border-sand bg-white px-4 py-3 text-sm font-medium text-ink/80">
+                          Cor sortida: as fotos mostram exemplos das cores e não há escolha de cor nesta peça.
+                        </p>
+                      );
+                    }
                     if (opcao === 'Cor') {
                       const hex = colorHex(valor, p.coresHex);
                       return (

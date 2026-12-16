@@ -84,7 +84,13 @@ export function normalizeProductInput(body, { existingSlug } = {}) {
     const estoque = Number(row?.estoque ?? row?.stock);
     if (!Number.isInteger(estoque) || estoque < 0 || estoque > 100000) fail(400, 'O estoque precisa ser um número inteiro.');
     const id = row?.id == null || row.id === '' ? null : Number(row.id);
-    return { id: Number.isInteger(id) ? id : null, atributos, estoque };
+    const precoVariante = row?.precoCentavos == null || row.precoCentavos === ''
+      ? null
+      : Number(row.precoCentavos);
+    if (precoVariante != null && (!Number.isInteger(precoVariante) || precoVariante < 100)) {
+      fail(400, 'O preço da variação precisa ser de pelo menos R$ 1,00, ou ficar em branco.');
+    }
+    return { id: Number.isInteger(id) ? id : null, atributos, estoque, precoCentavos: precoVariante };
   });
   const chaves = new Set();
   for (const variant of variantes) {
@@ -231,7 +237,7 @@ export async function saveProduct(id, body) {
     }
   }
   for (const variant of input.variantes) {
-    const payload = { attributes: variant.atributos, stock: variant.estoque, active: true, product_id: productId };
+    const payload = { attributes: variant.atributos, stock: variant.estoque, active: true, product_id: productId, price_cents: variant.precoCentavos ?? null };
     if (variant.id) {
       const { error } = await db.from('product_variants').update(payload).eq('id', variant.id).eq('product_id', productId);
       if (error) fail(500, 'Não foi possível salvar uma variação.');
@@ -309,7 +315,7 @@ function productSelect(optional) {
       id, slug, name, description, price_cents, option_order, option_values, active, category_id, updated_at,
       ${extra}
       categories ( id, name, slug ),
-      product_variants ( id, attributes, stock, active ),
+      product_variants ( id, attributes, stock, active, price_cents ),
       product_images ( id, url, alt, color, position )
     `;
 }
@@ -398,3 +404,31 @@ export async function saveSettings(body) {
 }
 
 export { SETTINGS_KEYS };
+
+export async function saveCategory(id, body) {
+  const nome = String(body?.nome || '').trim();
+  if (nome.length < 2) fail(400, 'Informe o nome da categoria.');
+  const slug = slugify(body?.slug || nome);
+  if (!slug) fail(400, 'Não foi possível criar o endereço da categoria.');
+  const db = getDb();
+  if (id) {
+    const { data, error } = await db.from('categories').update({ name: nome, slug }).eq('id', id).select('id');
+    if (error) fail(409, 'Já existe uma categoria com esse endereço, ou não foi possível salvar.');
+    if (!data?.length) fail(404, 'Categoria não encontrada.');
+    return id;
+  }
+  const { data, error } = await db.from('categories').insert({ name: nome, slug }).select('id').single();
+  if (error) fail(409, 'Já existe uma categoria com esse nome/endereço.');
+  return data.id;
+}
+
+export async function saveOrderTracking(code, body) {
+  const texto = String(body?.rastreio || '').trim().slice(0, 300);
+  const db = getDb();
+  const { data, error } = await db.from('orders')
+    .update({ shipping_status: texto, updated_at: new Date().toISOString() })
+    .eq('code', code)
+    .select('id');
+  if (error) failDb(error, 'Não foi possível salvar o rastreio.');
+  if (!data?.length) fail(404, 'Pedido não encontrado.');
+}

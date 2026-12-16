@@ -1,35 +1,26 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ProductCard, { ProductCardSkeleton } from '../components/ProductCard';
 import Reveal from '../components/Reveal';
 import Seo from '../components/Seo';
 import TrustBar from '../components/TrustBar';
 import Marquee from '../components/Marquee';
-import { ArrowIcon } from '../components/Icons';
+import { ArrowIcon, InstagramIcon } from '../components/Icons';
 import { useProducts } from '../context/ProductsContext';
-import { STORE_DESCRIPTION, STORE_NAME } from '../config';
+import { INSTAGRAM_URL, STORE_DESCRIPTION, STORE_NAME } from '../config';
+import { moneyFromCents } from '../lib/format';
+import { agruparProdutos, emEstoque } from '../lib/agrupar';
 import { fotoProps } from '../lib/fotos';
 
 const FAIXA = [
-  'Black Friday',
-  'Kits de shorts',
+  'Da coragem, ao estilo!',
+  'Casual & essencial',
   'Pix e cartão',
+  'Troca em até 7 dias',
   'Envio para todo o Brasil',
-  'Estoque limitado',
 ];
 
-const SLOTS = [
-  { nome: 'Shorts', slug: 'shorts' },
-  { nome: 'Feminino', slug: 'feminino' },
-  { nome: 'Masculino', slug: 'masculino' },
-  { nome: 'Camisolas', slug: 'camisolas' },
-  { nome: 'Joias', slug: 'joias' },
-  { nome: 'Kits', slug: 'kits' },
-];
-
-const HERO = '/fotos/camisolas/longa-vermelha-m-1.webp';
 const EDITORIAL = '/fotos/camisolas/curta-preta-m-1.webp';
-const CAPA_CAMISOLAS = '/fotos/camisolas/curta-rosa-p-1.webp';
 
 function Foto({ src, alt, className, priority = false }) {
   return (
@@ -45,194 +36,204 @@ function Foto({ src, alt, className, priority = false }) {
 }
 
 export default function Home() {
-  const { products, status, categorias } = useProducts();
-  const camisolas = products.filter((item) => item.categoriaSlug === 'camisolas');
-  const cards = SLOTS.map((slot) => {
-    const real = categorias.find((cat) => cat.slug === slot.slug);
-    const fotoEditorial = slot.slug === 'camisolas' ? CAPA_CAMISOLAS : '';
-    return {
-      ...slot,
-      imagem: slot.slug === 'camisolas' ? fotoEditorial : (real?.imagem || ''),
-      emBreve: !real,
-      to: `/categoria/${slot.slug}`,
-    };
-  });
+  const { products, status } = useProducts();
+
+  // Vitrine agrupada (P/M/G viram um card) e só com o que dá pra comprar.
+  const agrupados = useMemo(() => agruparProdutos(products), [products]);
+  const disponiveis = agrupados.filter(emEstoque);
+  const menorPreco = disponiveis.length
+    ? Math.min(...disponiveis.map((p) => p.precoCentavos).filter(Boolean))
+    : null;
+  const destaque = disponiveis.find((p) => p.imagens?.length) || null;
+  const fotoDestaque = destaque?.imagens?.[0];
+
+  const categoriasComEstoque = useMemo(() => {
+    const mapa = new Map();
+    for (const produto of disponiveis) {
+      if (!produto.categoriaSlug) continue;
+      const atual = mapa.get(produto.categoriaSlug) || {
+        nome: produto.categoria, slug: produto.categoriaSlug, imagem: '', pecas: 0,
+      };
+      atual.pecas += 1;
+      if (!atual.imagem && produto.imagens?.[0]?.url) atual.imagem = produto.imagens[0].url;
+      mapa.set(produto.categoriaSlug, atual);
+    }
+    return [...mapa.values()];
+  }, [disponiveis]);
 
   return (
     <>
       <Seo
-        title="Vista o seu ritmo"
+        title="Da coragem, ao estilo! Casual & essencial"
         description={STORE_DESCRIPTION}
-        image={HERO}
+        image={fotoDestaque?.url || EDITORIAL}
         jsonLd={{
           '@context': 'https://schema.org',
           '@type': 'OnlineStore',
           name: STORE_NAME,
           description: STORE_DESCRIPTION,
           inLanguage: 'pt-BR',
+          sameAs: [INSTAGRAM_URL],
         }}
       />
 
-      {/* BANNER PANORÂMICO — largura total sem cortes */}
-      <section aria-label="Oferta Black Friday" className="bg-dark-luxury">
-        <Link to="/categoria/shorts" className="group relative block w-full overflow-hidden">
-          <img
-            src="/banners/black-friday-kit-panoramic-v2.webp"
-            alt="Black Friday: kit com 3 shorts masculinos tactel por R$ 67,90"
-            width="1920"
-            height="480"
-            className="block w-full h-auto max-h-[420px] object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.015]"
-            fetchPriority="high"
-          />
-          <span className="absolute bottom-5 right-6 hidden items-center gap-2 rounded-sm bg-cream/95 px-6 py-3 text-xs font-bold uppercase tracking-wider text-ink shadow-xl backdrop-blur-sm transition-all duration-300 group-hover:-translate-y-1 md:inline-flex">
-            Ver oferta <ArrowIcon width={16} height={16} />
-          </span>
-        </Link>
-      </section>
-
-      <section className="bg-luxury-gradient border-b border-sand/60 py-8 md:py-14">
-        <div className="container-x">
-        {status === 'offline' && (
-          <p className="mb-6 text-center text-muted">O catálogo fica no banco da loja e ainda não está conectado neste ambiente.</p>
-        )}
-        {status === 'error' && <p className="mb-6 text-center">Não foi possível carregar as peças. Atualize a página em instantes.</p>}
-        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
+      <section className="bg-luxury-gradient border-b border-sand/60">
+        <div className="container-x grid items-center gap-8 py-8 md:py-12 lg:grid-cols-2 lg:gap-14">
           <div className="order-2 max-w-xl lg:order-1">
-            <span className="inline-block rounded-full bg-cta/15 px-3 py-1 text-xs font-bold uppercase tracking-widest text-cta">Coleção Lisa La Belle</span>
-            <h1 className="mt-3 font-serif text-4xl leading-tight md:text-5xl">Vista o seu ritmo.</h1>
-            <p className="mt-4 text-lg text-muted leading-relaxed">Peças versáteis, confortáveis e fáceis de combinar para a vida real.</p>
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-cta">Da coragem, ao estilo!</p>
+            <h1 className="mt-3 font-serif text-4xl leading-tight md:text-5xl">
+              Camisolas, conjuntos e shorts para o dia a dia.
+            </h1>
+            <p className="mt-4 text-lg leading-relaxed text-ink/80">
+              Casual &amp; essencial: peças simples, confortáveis e fáceis de vestir,
+              com foto, tamanho e estoque reais.
+              {menorPreco != null && (
+                <> Peças em estoque <strong>a partir de {moneyFromCents(menorPreco)}</strong>.</>
+              )}
+            </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link to="/produtos" className="btn-cta">Comprar agora <ArrowIcon width={18} height={18} /></Link>
-              <Link to="/categoria/camisolas" className="btn-ghost">Conhecer a coleção</Link>
+              <a href="#em-estoque" className="btn-cta">
+                Ver peças em estoque <ArrowIcon width={18} height={18} />
+              </a>
+              <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" className="btn-ghost">
+                <InstagramIcon width={18} height={18} /> @lisalabelleofc
+              </a>
             </div>
-            <p className="mt-6 text-sm text-muted">✓ Curadoria real · ✓ Compra segura · ✓ Envio nacional</p>
+            <p className="mt-6 text-sm font-medium text-ink/75">
+              Pix e cartão pela InfinitePay · Troca em até 7 dias · Envio para todo o Brasil
+            </p>
+            {status === 'offline' && (
+              <p className="mt-4 text-ink/75">O catálogo ainda não está conectado neste ambiente. Chama a gente no Instagram que a gente te mostra as peças.</p>
+            )}
+            {status === 'error' && (
+              <p className="mt-4">Não foi possível carregar as peças. Atualize a página em instantes.</p>
+            )}
           </div>
-          <div className="order-1 flex h-[52vh] items-center justify-center md:h-[62vh] lg:order-2">
-            <Foto
-              src={HERO}
-              alt="Modelo veste a camisola longa vermelha, peça inteira à mostra."
-              className="h-full w-full rounded-sm object-contain drop-shadow-md"
-              priority
-            />
+
+          <div className="order-1 lg:order-2">
+            {destaque && fotoDestaque ? (
+              <Link to={`/produto/${destaque.slug}`} className="group block">
+                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-sand sm:aspect-[5/4] lg:aspect-[4/5]">
+                  <Foto
+                    src={fotoDestaque.url}
+                    alt={fotoDestaque.alt || destaque.nome}
+                    className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
+                    priority
+                  />
+                  <span className="absolute bottom-4 left-4 rounded-sm bg-cream/95 px-4 py-2 shadow-md">
+                    <span className="block font-semibold leading-tight">{destaque.nome}</span>
+                    <span className="block text-sm font-medium text-ink/75">
+                      {moneyFromCents(destaque.precoCentavos)} · em estoque
+                    </span>
+                  </span>
+                </div>
+              </Link>
+            ) : (
+              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-sand sm:aspect-[5/4] lg:aspect-[4/5]">
+                <Foto
+                  src={EDITORIAL}
+                  alt="Modelo veste conjunto curto preto da Lisa La Belle."
+                  className="h-full w-full object-cover object-center"
+                  priority
+                />
+              </div>
+            )}
           </div>
-        </div>
         </div>
       </section>
 
       <Marquee items={FAIXA} className="bg-rose-gradient py-2.5 text-sm font-semibold text-cream shadow-sm" />
 
-      <Reveal as="section" className="container-x py-8 md:py-12" aria-labelledby="categorias-titulo">
-        <div className="text-center mb-6">
-          <h2 id="categorias-titulo" className="font-serif text-2xl md:text-3xl">Explore por Categoria</h2>
-          <p className="mt-1 text-sm text-muted">Encontre o estilo ideal para cada momento</p>
+      <Reveal as="section" className="container-x py-10 md:py-14" aria-labelledby="em-estoque">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="em-estoque" className="scroll-mt-28 font-serif text-3xl md:text-4xl">Em estoque agora</h2>
+            <p className="mt-1 text-ink/75">Só aparece aqui o que dá pra comprar hoje.</p>
+          </div>
+          <Link to="/produtos" className="inline-flex min-h-11 items-center font-semibold text-cta underline">
+            Ver o catálogo completo
+          </Link>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {cards.map((card) => (
-            <Link
-              key={card.slug}
-              to={card.to}
-              className="group flex flex-col items-center justify-center gap-2.5 rounded-xl border border-sand bg-white/80 p-4 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-cta/50 hover:shadow-md"
-            >
-              {card.imagem ? (
-                <div className="h-16 w-16 overflow-hidden rounded-full border border-sand bg-cream p-0.5">
-                  <Foto src={card.imagem} alt={card.nome} className="h-full w-full rounded-full object-cover transition-transform duration-500 group-hover:scale-110" />
-                </div>
-              ) : (
-                <div className="flex h-16 w-16 items-center justify-center rounded-full border border-sand bg-sand/30 text-lg text-cta">✨</div>
-              )}
-              <span className="leading-tight">
-                <span className="block font-semibold text-ink group-hover:text-cta transition-colors">{card.nome}</span>
-                {card.emBreve && <span className="mt-0.5 inline-block rounded bg-sand/60 px-2 py-0.5 text-[10px] font-medium text-muted">Em breve</span>}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </Reveal>
 
-      <Reveal as="section" className="container-x py-8 md:py-12">
-        <div className="flex items-end justify-between gap-4">
-          <h2 id="destaques-titulo" className="font-serif text-3xl">À venda</h2>
-          <Link to="/produtos" className="font-semibold text-cta underline">Ver tudo</Link>
-        </div>
         {status === 'loading' && (
-          <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {Array.from({ length: 4 }, (_, i) => <ProductCardSkeleton key={i} />)}
           </div>
         )}
-        {status === 'ready' && products.length > 0 && (
-          <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
-            {products.map((product, index) => <ProductCard key={product.slug} product={product} index={index} />)}
+
+        {status === 'ready' && disponiveis.length > 0 && (
+          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-6 lg:grid-cols-4">
+            {disponiveis.map((product, index) => (
+              <ProductCard key={product.slug} product={product} index={index} />
+            ))}
           </div>
         )}
-        {status === 'ready' && products.length === 0 && (
-          <p className="mt-6 text-muted">Nenhuma peça publicada agora.</p>
+
+        {status === 'ready' && disponiveis.length === 0 && (
+          <div className="mt-8 border border-sand bg-white p-6 text-center">
+            <p className="text-lg font-semibold">Nenhuma peça em estoque neste momento.</p>
+            <p className="mt-2 text-ink/75">A gente avisa no Instagram quando chegar peça nova.</p>
+            <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" className="btn-cta mt-5">
+              <InstagramIcon width={18} height={18} /> Seguir @lisalabelleofc
+            </a>
+          </div>
         )}
       </Reveal>
 
-      <section className="bg-ink text-cream" aria-labelledby="black-friday">
-        <div className="container-x grid gap-6 py-10 md:grid-cols-[1.4fr_1fr] md:py-12">
-          <div>
-            <p className="text-sm font-semibold tracking-[0.18em] text-gold">Temporada</p>
-            <h2 id="black-friday" className="mt-2 font-serif text-4xl text-cream">Black Friday</h2>
-            <p className="mt-3 max-w-xl text-cream/85">Campanha da temporada, com fundo escuro e detalhe dourado. As peças e os preços continuam os do catálogo. O pagamento segue no checkout da InfinitePay.</p>
+      {categoriasComEstoque.length > 0 && (
+        <Reveal as="section" className="container-x pb-10 md:pb-14" aria-labelledby="categorias-titulo">
+          <h2 id="categorias-titulo" className="font-serif text-3xl">Comprar por categoria</h2>
+          <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3">
+            {categoriasComEstoque.map((cat) => (
+              <Link
+                key={cat.slug}
+                to={`/categoria/${cat.slug}`}
+                className="group overflow-hidden rounded-2xl border border-sand bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                {cat.imagem && (
+                  <div className="aspect-[4/3] w-full overflow-hidden bg-sand">
+                    <Foto
+                      src={cat.imagem}
+                      alt={cat.nome}
+                      className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                )}
+                <div className="p-4">
+                  <span className="font-serif text-2xl">{cat.nome}</span>
+                  <span className="mt-1 block text-sm font-medium text-ink/75">
+                    {cat.pecas} {cat.pecas === 1 ? 'peça' : 'peças'} em estoque
+                  </span>
+                </div>
+              </Link>
+            ))}
           </div>
-          <div className="flex items-end">
-            <Link to="/categoria/shorts" className="btn-cta bg-gold text-ink hover:bg-cream">Ver os shorts</Link>
-          </div>
-        </div>
-      </section>
+        </Reveal>
+      )}
 
       <TrustBar />
 
       <Reveal as="section" className="container-x py-10 md:py-14">
-        <div className="grid items-center gap-8 lg:grid-cols-2">
+        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
           <div className="order-2 lg:order-1">
-            <h2 className="font-serif text-4xl leading-tight">Menos complicação. Mais você.</h2>
-            <p className="mt-4 text-lg text-muted">A curadoria fica nas peças simples, versáteis e fáceis de vestir. Short, camisola, conjunto: o que está à venda aparece com foto, tamanho e preço reais.</p>
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-cta">Lisa La Belle</p>
+            <h2 className="mt-2 font-serif text-4xl leading-tight">Menos complicação. Mais você.</h2>
+            <p className="mt-4 text-lg leading-relaxed text-ink/80">
+              A curadoria fica nas peças simples, versáteis e fáceis de vestir.
+              O que está à venda aparece com foto, tamanho, preço e estoque reais —
+              sem peça de enfeite na vitrine.
+            </p>
+            <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" className="btn-ghost mt-6">
+              <InstagramIcon width={18} height={18} /> Ver os bastidores no Instagram
+            </a>
           </div>
-          <div className="order-1 flex h-[60vh] items-center justify-center lg:order-2">
+          <div className="order-1 aspect-[4/5] overflow-hidden rounded-2xl bg-sand sm:aspect-[5/4] lg:order-2 lg:aspect-[4/5]">
             <Foto
               src={EDITORIAL}
               alt="Modelo veste o conjunto curto preto, blusinha de renda e shortinho."
-              className="h-full w-full object-contain"
+              className="h-full w-full object-cover object-center"
             />
           </div>
-        </div>
-      </Reveal>
-
-      <Reveal as="section" className="container-x pb-10 md:pb-14">
-        <h2 className="font-serif text-3xl">Coleções</h2>
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          <article className="card-lift overflow-hidden rounded-2xl border border-sand bg-white">
-            <Foto
-              src={CAPA_CAMISOLAS}
-              alt="Conjunto curto rosa pink, blusinha de renda e shortinho."
-              className="h-56 w-full bg-cream object-contain md:h-64"
-            />
-            <div className="p-4">
-              <h3 className="font-serif text-2xl">Camisolas</h3>
-              <p className="mt-1 text-muted">{camisolas.length ? `${camisolas.length} peças publicadas, cada uma no seu tamanho.` : 'As peças entram no catálogo quando a loja publicar.'}</p>
-              <Link to="/categoria/camisolas" className="mt-3 inline-flex min-h-11 items-center font-semibold text-cta">Ver camisolas</Link>
-            </div>
-          </article>
-          <article className="card-lift flex flex-col justify-between rounded-2xl border border-sand bg-white p-5">
-            <div>
-              <h3 className="font-serif text-2xl">Joias</h3>
-              <p className="mt-2 text-muted">Em breve. As fotos e os dados chegam pelo painel, sem preço inventado.</p>
-            </div>
-            <p className="mt-6 text-sm font-semibold uppercase tracking-wide text-gold">Em breve</p>
-          </article>
-          <article className="card-lift rounded-2xl border border-sand bg-white p-5">
-            <h3 className="font-serif text-2xl">Novidades</h3>
-            <ul className="mt-3 space-y-2">
-              {products.slice(0, 4).map((product) => (
-                <li key={product.slug}>
-                  <Link to={`/produto/${product.slug}`} className="inline-flex min-h-11 items-center font-semibold hover:text-cta">{product.nome}</Link>
-                </li>
-              ))}
-              {products.length === 0 && <li className="text-muted">Assim que houver peça publicada, ela aparece aqui.</li>}
-            </ul>
-          </article>
         </div>
       </Reveal>
 
@@ -275,8 +276,11 @@ function Newsletter() {
     <section className="border-t border-sand bg-white">
       <div className="container-x grid gap-6 py-10 md:grid-cols-2 md:items-center md:py-12">
         <div>
-          <h2 className="font-serif text-3xl">Novidades bonitas, sem excesso.</h2>
-          <p className="mt-2 text-muted">Deixe o e-mail se quiser saber quando a loja publicar peça nova. A lista só guarda o endereço.</p>
+          <h2 className="font-serif text-3xl">Peça nova, a gente te avisa.</h2>
+          <p className="mt-2 text-ink/75">
+            Deixe o e-mail para saber quando entrar peça nova em estoque.
+            Sem spam: só aviso de peça nova, e você pode sair quando quiser.
+          </p>
         </div>
         <form onSubmit={enviar} className="flex flex-col gap-3 sm:flex-row">
           <label className="sr-only" htmlFor="newsletter-email">E-mail</label>
@@ -288,10 +292,10 @@ function Newsletter() {
             onChange={(event) => setEmail(event.target.value)}
             placeholder="seu e-mail"
             autoComplete="email"
-            className="min-h-11 flex-1 border border-sand bg-cream px-3"
+            className="min-h-12 flex-1 rounded-sm border border-sand bg-cream px-3"
           />
           <button type="submit" className="btn-cta" disabled={estado === 'enviando'}>
-            {estado === 'enviando' ? 'Guardando…' : 'Quero receber'}
+            {estado === 'enviando' ? 'Guardando…' : 'Quero ser avisada'}
           </button>
         </form>
         {mensagem && <p className="md:col-start-2" role="status">{mensagem}</p>}

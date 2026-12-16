@@ -4,7 +4,7 @@ import { moneyFromCents } from '../lib/format';
 export default function AnnouncementBar() {
   const store = useStore();
   const gratis = store.freteGratisAPartirCentavos;
-  const partes = ['Pagamento seguro com Pix e cartão pela InfinitePay'];
+  const partes = ['Pix e cartão pela InfinitePay'];
   if (gratis != null) partes.push(`Frete grátis a partir de ${moneyFromCents(gratis)}`);
   partes.push('Envio para todo o Brasil');
 

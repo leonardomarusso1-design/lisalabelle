@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { BagIcon } from './Icons';
+import { BagIcon, InstagramIcon } from './Icons';
+import { INSTAGRAM_URL } from '../config';
 import { useCart } from '../context/CartContext';
 import { useProducts } from '../context/ProductsContext';
 
@@ -53,6 +54,17 @@ export default function Header() {
           ))}
         </nav>
 
+        <div className="flex items-center">
+        <a
+          href={INSTAGRAM_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="hidden h-12 items-center gap-2 px-2 font-semibold hover:text-cta sm:inline-flex"
+          aria-label="Instagram da Lisa La Belle, @lisalabelleofc"
+        >
+          <InstagramIcon width={22} height={22} />
+          <span className="hidden lg:inline">@lisalabelleofc</span>
+        </a>
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -66,6 +78,7 @@ export default function Header() {
             </span>
           )}
         </button>
+        </div>
       </div>
 
       {menu && (
@@ -81,6 +94,9 @@ export default function Header() {
               {link.label}
             </NavLink>
           ))}
+          <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2 font-semibold text-cta">
+            <InstagramIcon width={20} height={20} /> @lisalabelleofc
+          </a>
         </nav>
       )}
     </header>

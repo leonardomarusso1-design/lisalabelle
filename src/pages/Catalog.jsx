@@ -6,15 +6,8 @@ import TrustBar from '../components/TrustBar';
 import { CloseIcon, FilterIcon } from '../components/Icons';
 import { useProducts } from '../context/ProductsContext';
 import { price } from '../lib/format';
+import { agruparProdutos, emEstoque } from '../lib/agrupar';
 import NotFound from './NotFound';
-
-const EM_BREVE = {
-  feminino: 'Feminino',
-  masculino: 'Masculino',
-  joias: 'Joias',
-  kits: 'Kits',
-  camisolas: 'Camisolas',
-};
 
 const RANGES = [
   { id: 'all', label: 'Todos os preços', min: 0, max: Infinity },
@@ -63,10 +56,13 @@ export default function Catalog() {
   const catAtual = slug ? categorias.find((c) => c.slug === slug) : null;
   const r = RANGES.find((x) => x.id === range);
 
+  const agrupados = useMemo(() => agruparProdutos(products), [products]);
   const list = useMemo(
-    () => products.filter((p) => (!catAtual || p.categoriaSlug === catAtual.slug) && price(p) >= r.min && price(p) < r.max),
-    [products, catAtual, r],
+    () => agrupados.filter((p) => (!catAtual || p.categoriaSlug === catAtual.slug) && price(p) >= r.min && price(p) < r.max),
+    [agrupados, catAtual, r],
   );
+  const emEstoqueCount = list.filter(emEstoque).length;
+  const mostrarFiltros = agrupados.length > 4;
 
   useEffect(() => {
     document.body.style.overflow = sheet ? 'hidden' : '';
@@ -74,18 +70,6 @@ export default function Catalog() {
   }, [sheet]);
 
   if (slug && status === 'ready' && !catAtual) {
-    if (EM_BREVE[slug]) {
-      return (
-        <>
-          <Seo title={EM_BREVE[slug]} description={`${EM_BREVE[slug]} ainda não está à venda na Lisa La Belle.`} />
-          <div className="container-x py-16 text-center">
-            <h1 className="font-serif text-4xl">{EM_BREVE[slug]}</h1>
-            <p className="mt-4 text-lg text-muted">Em breve. Esta vitrine só mostra peça com dados publicados no catálogo.</p>
-            <Link to="/produtos" className="btn-cta mt-6">Ver o que está à venda</Link>
-          </div>
-        </>
-      );
-    }
     return <NotFound message="Categoria não encontrada." />;
   }
 
@@ -103,15 +87,15 @@ export default function Catalog() {
       <div className="flex items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl md:text-4xl">{catAtual?.nome || 'Peças à venda'}</h1>
-          <p className="mt-1 text-muted">{status === 'ready' ? `${list.length} ${list.length === 1 ? 'peça' : 'peças'}` : 'Carregando…'}</p>
+          <p className="mt-1 text-ink/75">{status === 'ready' ? `${emEstoqueCount} ${emEstoqueCount === 1 ? 'peça' : 'peças'} em estoque${list.length > emEstoqueCount ? ` · ${list.length - emEstoqueCount} esgotada${list.length - emEstoqueCount === 1 ? '' : 's'} no fim da lista` : ''}` : 'Carregando…'}</p>
         </div>
-        <button onClick={() => setSheet(true)} className="btn-ghost lg:hidden"><FilterIcon width={20} height={20} /> Filtrar</button>
+        {mostrarFiltros && <button onClick={() => setSheet(true)} className="btn-ghost lg:hidden"><FilterIcon width={20} height={20} /> Filtrar</button>}
       </div>
 
       <div className="grid-12 mt-6 gap-y-6 md:mt-8">
-        <aside className="hidden lg:col-span-3 lg:block"><div className="sticky top-28">{filters}</div></aside>
+        {mostrarFiltros && <aside className="hidden lg:col-span-3 lg:block"><div className="sticky top-28">{filters}</div></aside>}
 
-        <div className="col-span-12 lg:col-span-9">
+        <div className={mostrarFiltros ? 'col-span-12 lg:col-span-9' : 'col-span-12'}>
           {status === 'offline' && <p className="py-12 text-center">O catálogo ainda não está conectado ao banco da loja.</p>}
           {status === 'error' && <p className="py-12 text-center">Não foi possível carregar o catálogo. Tente novamente em instantes.</p>}
           {status === 'ready' && list.length === 0 && (
@@ -120,7 +104,14 @@ export default function Catalog() {
               <button className="btn-ghost mt-4" onClick={() => setRange('all')}>Limpar filtro</button>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-x-5 lg:grid-cols-4">
+          {status === 'ready' && list.length > 0 && emEstoqueCount === 0 && (
+            <div className="mb-8 border border-sand bg-white p-5 text-center">
+              <p className="font-semibold">Nada em estoque nesta categoria agora.</p>
+              <p className="mt-1 text-ink/75">As peças abaixo estão esgotadas. Veja o que dá pra comprar hoje:</p>
+              <Link to="/produtos" className="btn-cta mt-4">Ver peças em estoque</Link>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-6 lg:grid-cols-4">
             {status === 'loading' && Array.from({ length: 8 }, (_, i) => <ProductCardSkeleton key={i} />)}
             {status === 'ready' && list.map((p, i) => <ProductCard key={p.sku} product={p} index={i} />)}
           </div>

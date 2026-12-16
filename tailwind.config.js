@@ -4,13 +4,13 @@ export default {
   theme: {
     extend: {
       colors: {
-        cream: '#F7F3ED',
+        cream: '#F4EFE6', // editorial claro (arquétipo 3) + grade de loja (4)
         ink: '#1E1B19',
         brand: '#A85A42',
         cta: '#A85A42',
         sand: '#D8C9B7',
         gold: '#B99558',
-        muted: '#4A433E',
+        muted: '#3D362F',
       },
       fontFamily: {
         serif: ['"Fraunces Variable"', 'Georgia', 'serif'],
